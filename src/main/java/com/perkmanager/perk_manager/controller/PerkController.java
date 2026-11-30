@@ -7,6 +7,7 @@ import com.perkmanager.perk_manager.services.UserService;
 import com.perkmanager.perk_manager.form.PerkForm;
 import com.perkmanager.perk_manager.model.DiscountType;
 import com.perkmanager.perk_manager.search.PerkSearchCriteria;
+import com.perkmanager.perk_manager.view.PerkText;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -274,6 +275,7 @@ public class PerkController {
         }
 
         public Perk getPerk() { return perk; }
+        public String getBenefit() { return PerkText.benefit(perk); }
         public boolean isMatchesProfile() { return matchesProfile; }
         public int getVoteScore() { return voteScore; }
         public Short getMyVote() { return myVote; }
