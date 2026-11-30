@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{::main})}">
+<head>
+    <title>Page not found - Perk Manager</title>
+</head>
+<body>
+<main>
+    <section class="flex flex-col items-center gap-4 py-16 text-center">
+        <p class="text-sm font-medium text-muted-foreground">404</p>
+        <h1 class="text-4xl font-semibold tracking-tight text-balance">Page not found</h1>
+        <p class="max-w-xl text-balance text-muted-foreground">
+            We couldn't find <code class="rounded bg-muted px-1 py-0.5 text-sm" th:text="${path}">/missing</code>.
+            It may have been moved, or the link may be wrong.
+        </p>
+        <div class="flex flex-wrap justify-center gap-2">
+            <a th:href="@{/}" class="btn">Go home</a>
+            <a th:href="@{/perks}" class="btn" data-variant="outline">Search perks</a>
+        </div>
+    </section>
+</main>
+</body>
+</html>
