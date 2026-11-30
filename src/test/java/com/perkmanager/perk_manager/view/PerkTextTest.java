@@ -1,6 +1,7 @@
 package com.perkmanager.perk_manager.view;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 
 import org.junit.jupiter.api.Test;
 
@@ -8,6 +9,8 @@ import com.perkmanager.perk_manager.model.DiscountType;
 import com.perkmanager.perk_manager.model.Perk;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class PerkTextTest {
 
@@ -39,6 +42,22 @@ class PerkTextTest {
         assertEquals("", PerkText.benefit(perk(DiscountType.OTHER, "5")));
         assertEquals("", PerkText.benefit(perk(DiscountType.PERCENTAGE, null)));
         assertEquals("", PerkText.benefit(perk(null, null)));
+    }
+
+    @Test
+    void endsSoonOnlyWithinThirtyDaysFromToday() {
+        LocalDate today = LocalDate.of(2026, 11, 29);
+        assertTrue(PerkText.endsSoon(expiring(today), today));
+        assertTrue(PerkText.endsSoon(expiring(today.plusDays(30)), today));
+        assertFalse(PerkText.endsSoon(expiring(today.plusDays(31)), today));
+        assertFalse(PerkText.endsSoon(expiring(today.minusDays(1)), today));
+        assertFalse(PerkText.endsSoon(expiring(null), today));
+    }
+
+    private static Perk expiring(LocalDate expiryDate) {
+        Perk perk = new Perk();
+        perk.setExpiryDate(expiryDate);
+        return perk;
     }
 
     private static Perk perk(DiscountType type, String value) {
