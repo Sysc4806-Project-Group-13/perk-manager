@@ -61,7 +61,7 @@
                 <p th:if="${#lists.isEmpty(perkRows)}" class="text-muted-foreground">
                     No active perks yet. Add a membership to see its perks.
                 </p>
-                <div class="overflow-x-auto" th:unless="${#lists.isEmpty(perkRows)}">
+                <div class="table-container" th:unless="${#lists.isEmpty(perkRows)}">
                     <table class="table">
                         <thead>
                         <tr>

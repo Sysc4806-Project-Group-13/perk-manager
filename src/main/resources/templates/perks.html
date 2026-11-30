@@ -106,7 +106,7 @@
         <p th:unless="${#lists.isEmpty(rows)}" class="text-sm text-muted-foreground"
            th:text="${#lists.size(rows)} + (${#lists.size(rows)} == 1 ? ' perk found' : ' perks found')">3 perks found</p>
 
-                <div class="overflow-x-auto" th:unless="${#lists.isEmpty(rows)}">
+                <div class="table-container" th:unless="${#lists.isEmpty(rows)}">
             <table class="table">
                 <thead>
                 <tr>
