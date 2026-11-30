@@ -61,49 +61,10 @@
                 <p th:if="${#lists.isEmpty(perkRows)}" class="text-muted-foreground">
                     No active perks yet. Add a membership to see its perks.
                 </p>
-                <div class="table-container" th:unless="${#lists.isEmpty(perkRows)}">
-                    <table class="table">
-                        <thead>
-                        <tr>
-                            <th>Perk</th>
-                            <th>Product</th>
-                            <th>Membership</th>
-                            <th>Benefit</th>
-                            <th>Area</th>
-                            <th>Expires</th>
-                            <th>Votes</th>
-                        </tr>
-                        </thead>
-                        <tbody>
-                        <tr th:each="row : ${perkRows}">
-                            <td th:text="${row.perk.title}">Title</td>
-                            <td th:text="${row.perk.productName}">Product</td>
-                            <td th:text="${row.perk.membership.name}">Membership</td>
-                            <td>
-                                <span class="badge" th:text="${row.perk.discountType}">TYPE</span>
-                                <span th:text="${row.perk.discountValue != null} ? ${row.perk.discountValue} : ''"></span>
-                            </td>
-                            <td th:text="${row.perk.geographicArea} ?: 'Anywhere'">Area</td>
-                            <td th:text="${row.perk.expiryDate} ?: 'Never'">Date</td>
-                            <td>
-                                <span aria-label="Vote score" th:text="${row.voteScore}">0</span>
-                                <form th:action="@{/perks/{id}/vote(id=${row.perk.id})}" method="post" class="inline-flex">
-                                    <input type="hidden" name="value" value="1">
-                                    <button class="btn" data-variant="outline" type="submit"
-                                            th:attr="aria-pressed=${row.myVote == 1}" th:text="${row.myVote == 1} ? 'Upvoted' : 'Upvote'">Upvote</button>
-                                </form>
-                                <form th:action="@{/perks/{id}/vote(id=${row.perk.id})}" method="post" class="inline-flex">
-                                    <input type="hidden" name="value" value="-1">
-                                    <button class="btn" data-variant="outline" type="submit"
-                                            th:attr="aria-pressed=${row.myVote == -1}" th:text="${row.myVote == -1} ? 'Downvoted' : 'Downvote'">Downvote</button>
-                                </form>
-                                <form th:if="${row.myVote != null}" th:action="@{/perks/{id}/vote/remove(id=${row.perk.id})}" method="post" class="inline-flex">
-                                    <button class="btn" data-variant="ghost" type="submit">Remove vote</button>
-                                </form>
-                            </td>
-                        </tr>
-                        </tbody>
-                    </table>
+                <div class="item-group" role="list" th:unless="${#lists.isEmpty(perkRows)}">
+                    <th:block th:each="row : ${perkRows}">
+                        <article th:replace="~{fragments/perk :: row(${row}, true, false)}"></article>
+                    </th:block>
                 </div>
             </section>
         </div>
