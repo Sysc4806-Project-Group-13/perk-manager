@@ -40,7 +40,7 @@
                 <p th:if="${#lists.isEmpty(row.perks)}" class="text-muted-foreground">
                     No active perks right now.
                 </p>
-                <div class="overflow-x-auto" th:unless="${#lists.isEmpty(row.perks)}">
+                <div class="table-container" th:unless="${#lists.isEmpty(row.perks)}">
                     <table class="table">
                         <thead>
                         <tr>
