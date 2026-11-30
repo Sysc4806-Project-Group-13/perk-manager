@@ -2,6 +2,7 @@ package com.perkmanager.perk_manager.view;
 
 import java.math.BigDecimal;
 import java.text.NumberFormat;
+import java.time.LocalDate;
 import java.util.Locale;
 
 import com.perkmanager.perk_manager.model.Perk;
@@ -10,6 +11,7 @@ import com.perkmanager.perk_manager.model.Perk;
 public final class PerkText {
 
     private static final Locale CANADA = Locale.CANADA;
+    private static final int ENDING_SOON_DAYS = 30;
 
     private PerkText() { }
 
@@ -26,6 +28,11 @@ public final class PerkText {
             case POINTS_REDEMPTION -> value == null ? "" : grouped(value) + " points";
             case OTHER -> "";
         };
+    }
+
+    public static boolean endsSoon(Perk perk, LocalDate today) {
+        LocalDate expiry = perk.getExpiryDate();
+        return expiry != null && !expiry.isBefore(today) && !expiry.isAfter(today.plusDays(ENDING_SOON_DAYS));
     }
 
     private static String plain(BigDecimal value) {
