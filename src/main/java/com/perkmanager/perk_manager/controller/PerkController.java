@@ -7,6 +7,7 @@ import com.perkmanager.perk_manager.services.UserService;
 import com.perkmanager.perk_manager.form.PerkForm;
 import com.perkmanager.perk_manager.model.DiscountType;
 import com.perkmanager.perk_manager.search.PerkSearchCriteria;
+import com.perkmanager.perk_manager.view.MembershipLogo;
 import com.perkmanager.perk_manager.view.PerkText;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.stereotype.Controller;
@@ -25,6 +26,7 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import jakarta.validation.Valid;
 import jakarta.servlet.http.HttpServletRequest;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Set;
 import java.util.Locale;
@@ -276,6 +278,8 @@ public class PerkController {
 
         public Perk getPerk() { return perk; }
         public String getBenefit() { return PerkText.benefit(perk); }
+        public boolean isEndingSoon() { return PerkText.endsSoon(perk, LocalDate.now()); }
+        public String getLogoPath() { return MembershipLogo.path(perk.getMembership().getName()); }
         public boolean isMatchesProfile() { return matchesProfile; }
         public int getVoteScore() { return voteScore; }
         public Short getMyVote() { return myVote; }
