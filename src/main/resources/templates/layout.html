@@ -72,6 +72,10 @@
                 </button>
                 <div data-popover data-align="end" aria-hidden="true" class="min-w-48">
                     <div role="menu" id="mobile-nav-menu" aria-labelledby="mobile-nav-trigger">
+                        <th:block th:if="${session.userId != null}">
+                            <div role="heading" th:text="${session.username}"></div>
+                            <hr role="separator">
+                        </th:block>
                         <a role="menuitem" class="aria-[current=page]:bg-muted" th:href="@{/}"
                            th:attr="aria-current=${activeNav == 'home'} ? 'page' : null">Home</a>
                         <a role="menuitem" class="aria-[current=page]:bg-muted" th:href="@{/memberships}"
