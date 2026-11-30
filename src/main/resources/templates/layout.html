@@ -72,15 +72,15 @@
                 </button>
                 <div data-popover data-align="end" aria-hidden="true" class="min-w-48">
                     <div role="menu" id="mobile-nav-menu" aria-labelledby="mobile-nav-trigger">
-                        <a role="menuitem" th:href="@{/}"
+                        <a role="menuitem" class="aria-[current=page]:bg-muted" th:href="@{/}"
                            th:attr="aria-current=${activeNav == 'home'} ? 'page' : null">Home</a>
-                        <a role="menuitem" th:href="@{/memberships}"
+                        <a role="menuitem" class="aria-[current=page]:bg-muted" th:href="@{/memberships}"
                            th:attr="aria-current=${activeNav == 'memberships'} ? 'page' : null">Memberships</a>
-                        <a role="menuitem" th:href="@{/perks}"
+                        <a role="menuitem" class="aria-[current=page]:bg-muted" th:href="@{/perks}"
                            th:attr="aria-current=${activeNav == 'perks'} ? 'page' : null">Perks</a>
-                        <a role="menuitem" th:href="@{/users}"
+                        <a role="menuitem" class="aria-[current=page]:bg-muted" th:href="@{/users}"
                            th:attr="aria-current=${activeNav == 'users'} ? 'page' : null">Users</a>
-                        <a role="menuitem" th:if="${session.userId != null}" th:href="@{/profile}"
+                        <a role="menuitem" class="aria-[current=page]:bg-muted" th:if="${session.userId != null}" th:href="@{/profile}"
                            th:attr="aria-current=${activeNav == 'profile'} ? 'page' : null">Profile</a>
                         <hr role="separator">
                         <th:block th:if="${session.userId == null}">
