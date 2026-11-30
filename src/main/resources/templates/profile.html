@@ -33,7 +33,7 @@
                             <span class="text-sm text-muted-foreground" th:text="${m.description}"></span>
                         </span>
                         <form th:action="@{/profile/memberships/{id}/remove(id=${m.id})}" method="post">
-                            <button type="submit" class="btn" data-variant="outline">Remove</button>
+                            <button type="submit" class="btn" data-variant="destructive">Remove</button>
                         </form>
                     </li>
                 </ul>
