@@ -30,24 +30,27 @@
 </head>
 <body class="flex min-h-dvh flex-col bg-background text-foreground antialiased">
 <header class="sticky top-0 z-30 border-b border-border bg-background">
-    <div class="mx-auto flex h-14 w-full max-w-5xl items-center justify-between gap-2 px-4">
-        <div class="flex min-w-0 items-center gap-1">
+    <div class="mx-auto flex h-14 w-full max-w-6xl items-center justify-between gap-4 px-4">
+        <div class="flex min-w-0 items-center gap-3">
             <a th:href="@{/}" class="btn font-semibold" data-variant="ghost">Perk Manager</a>
-            <nav class="hidden items-center gap-1 md:flex" aria-label="Primary">
-                <a th:href="@{/}" class="btn aria-[current=page]:bg-muted" data-variant="ghost"
+            <nav class="hidden min-w-0 items-center gap-2 overflow-x-auto md:flex" aria-label="Primary">
+                <a th:href="@{/}" class="btn whitespace-nowrap aria-[current=page]:bg-muted" data-variant="ghost"
                    th:attr="aria-current=${activeNav == 'home'} ? 'page' : null">Home</a>
-                <a th:href="@{/memberships}" class="btn aria-[current=page]:bg-muted" data-variant="ghost"
+                <a th:href="@{/memberships}" class="btn whitespace-nowrap aria-[current=page]:bg-muted" data-variant="ghost"
                    th:attr="aria-current=${activeNav == 'memberships'} ? 'page' : null">Memberships</a>
-                <a th:href="@{/perks}" class="btn aria-[current=page]:bg-muted" data-variant="ghost"
+                <a th:href="@{/perks}" class="btn whitespace-nowrap aria-[current=page]:bg-muted" data-variant="ghost"
                    th:attr="aria-current=${activeNav == 'perks'} ? 'page' : null">Perks</a>
-                <a th:href="@{/users}" class="btn aria-[current=page]:bg-muted" data-variant="ghost"
+                <a th:href="@{/users}" class="btn whitespace-nowrap aria-[current=page]:bg-muted" data-variant="ghost"
                    th:attr="aria-current=${activeNav == 'users'} ? 'page' : null">Users</a>
-                <a th:if="${session.userId != null}" th:href="@{/profile}" class="btn aria-[current=page]:bg-muted"
+                <a th:if="${session.userId != null}" th:href="@{/profile}" class="btn whitespace-nowrap aria-[current=page]:bg-muted"
                    data-variant="ghost"
                    th:attr="aria-current=${activeNav == 'profile'} ? 'page' : null">Profile</a>
+                <a th:if="${session.isAdmin == true}" th:href="@{/admin}" class="btn whitespace-nowrap aria-[current=page]:bg-muted"
+                   data-variant="ghost"
+                   th:attr="aria-current=${activeNav == 'admin'} ? 'page' : null">Admin</a>
             </nav>
         </div>
-        <div class="flex items-center gap-1">
+        <div class="flex shrink-0 items-center gap-2">
             <div class="hidden items-center gap-1 md:flex">
                 <th:block th:if="${session.userId == null}">
                     <a th:href="@{/login}" class="btn" data-variant="ghost">Log in</a>
@@ -86,6 +89,8 @@
                            th:attr="aria-current=${activeNav == 'users'} ? 'page' : null">Users</a>
                         <a role="menuitem" class="aria-[current=page]:bg-muted" th:if="${session.userId != null}" th:href="@{/profile}"
                            th:attr="aria-current=${activeNav == 'profile'} ? 'page' : null">Profile</a>
+                        <a role="menuitem" class="aria-[current=page]:bg-muted" th:if="${session.isAdmin == true}" th:href="@{/admin}"
+                           th:attr="aria-current=${activeNav == 'admin'} ? 'page' : null">Admin</a>
                         <hr role="separator">
                         <th:block th:if="${session.userId == null}">
                             <a role="menuitem" th:href="@{/login}">Log in</a>
