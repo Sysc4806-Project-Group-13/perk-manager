@@ -16,9 +16,10 @@ import java.util.Optional;
 // Registration, login and logout. "Logged in" means the session holds the user's id.
 @Controller
 public class AuthController {
-    // Names of the values stored in the HTTP session (layout.html reads them as session.userId / session.username)
+    // Names of the values stored in the HTTP session for use across controller requests and templates.
     public static final String SESSION_USER_ID = "userId";
     public static final String SESSION_USERNAME = "username";
+    public static final String SESSION_IS_ADMIN = "isAdmin";
 
     private final UserService userService;
 
@@ -102,6 +103,13 @@ public class AuthController {
         return id instanceof Long userId ? userId : null;
     }
 
+    // Whether the current session belongs to an admin. Available to any controller
+    // without granting additional permissions by itself.
+    public static boolean currentUserIsAdmin(HttpServletRequest request) {
+        HttpSession session = request.getSession(false);
+        return session != null && Boolean.TRUE.equals(session.getAttribute(SESSION_IS_ADMIN));
+    }
+
     // Marks the browser session as logged in as this user
     private void startSession(HttpServletRequest request, User user) {
         request.getSession(true);   // make sure a session exists
@@ -109,6 +117,7 @@ public class AuthController {
         HttpSession session = request.getSession();
         session.setAttribute(SESSION_USER_ID, user.getId());
         session.setAttribute(SESSION_USERNAME, user.getUsername());
+        session.setAttribute(SESSION_IS_ADMIN, user.isAdmin());
         session.setMaxInactiveInterval(30 * 60); // log out after 30 idle minutes
     }
 

@@ -28,6 +28,9 @@ public class User {
     @Column(name = "password_hash", nullable = false, length = 255)
     private String passwordHash;
 
+    @Column(name = "is_admin", nullable = false)
+    private boolean admin = false;
+
     // The memberships in this user's profile. Rows live in the user_memberships join table.
     @ManyToMany
     @JoinTable(name = "user_memberships",
@@ -45,6 +48,12 @@ public class User {
         this.passwordHash = passwordHash;
     }
 
+    public User(String username, String passwordHash, boolean admin) {
+        this.username = username;
+        this.passwordHash = passwordHash;
+        this.admin = admin;
+    }
+
     public Long getId() { return id; }
 
     public String getUsername() { return username; }
@@ -52,6 +61,9 @@ public class User {
 
     public String getPasswordHash() { return passwordHash; }
     public void setPasswordHash(String passwordHash) { this.passwordHash = passwordHash; }
+
+    public boolean isAdmin() { return admin; }
+    public void setAdmin(boolean admin) { this.admin = admin; }
 
     // Set avoids duplicate memberships for a user
     // with this removing one membership deletes exactly one join-table row

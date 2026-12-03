@@ -102,8 +102,19 @@ public class UserService {
     @Transactional(readOnly = true)
     public List<UserSummary> listUserSummaries() {
         return userRepository.findAll(Sort.by(Sort.Order.asc("username").ignoreCase())).stream()
-                .map(u -> new UserSummary(u.getId(), u.getUsername(), u.getMemberships().size()))
+                .map(u -> new UserSummary(u.getId(), u.getUsername(), u.getMemberships().size(), u.isAdmin()))
                 .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public boolean isAdmin(Long userId) {
+        return userRepository.findById(userId).map(User::isAdmin).orElse(false);
+    }
+
+    @Transactional
+    public void setAdminStatus(Long userId, boolean admin) {
+        User user = requireUser(userId);
+        user.setAdmin(admin);
     }
 
     // The memberships in the user's profile, alphabetical
