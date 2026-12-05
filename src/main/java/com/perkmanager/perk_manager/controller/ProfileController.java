@@ -5,8 +5,11 @@ import com.perkmanager.perk_manager.model.Perk;
 import com.perkmanager.perk_manager.model.PerkVote;
 import com.perkmanager.perk_manager.services.PerkService;
 import com.perkmanager.perk_manager.services.UserService;
+import com.perkmanager.perk_manager.services.PerkReportService;
+import com.perkmanager.perk_manager.model.PerkReportReason;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.stereotype.Controller;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -22,10 +25,18 @@ public class ProfileController {
 
     private final UserService userService;
     private final PerkService perkService;
+    private final PerkReportService perkReportService;
 
-    public ProfileController(UserService userService, PerkService perkService) {
+    @Autowired
+    public ProfileController(UserService userService, PerkService perkService,
+                             PerkReportService perkReportService) {
         this.userService = userService;
         this.perkService = perkService;
+        this.perkReportService = perkReportService;
+    }
+
+    public ProfileController(UserService userService, PerkService perkService) {
+        this(userService, perkService, null);
     }
 
     @GetMapping("/profile")
@@ -43,6 +54,8 @@ public class ProfileController {
         model.addAttribute("memberships", userService.membershipsOf(userId));
         model.addAttribute("availableMemberships", userService.membershipsNotOwnedBy(userId));
         var perks = userService.perksForUser(userId);
+        var reportedPerkIds = perkReportService == null ? java.util.Set.<Long>of()
+                : perkReportService.reportedPerkIds(userId, perks.stream().map(Perk::getId).toList());
         var votes = perkService.votesForPerks(perks.stream().map(Perk::getId).toList());
         var perkRows = perks.stream().map(perk -> {
             int score = 0;
@@ -53,9 +66,13 @@ public class ProfileController {
                     if (java.util.Objects.equals(vote.getUser().getId(), userId)) myVote = vote.getValue();
                 }
             }
-            return new PerkController.PerkRow(perk, true, score, myVote);
+            return new PerkController.PerkRow(perk, true, score, myVote,
+                    reportedPerkIds.contains(perk.getId()));
         }).toList();
         model.addAttribute("perkRows", perkRows);
+        model.addAttribute("loggedIn", true);
+        model.addAttribute("reportReasons", PerkReportReason.values());
+        model.addAttribute("reportSource", "profile");
         model.addAttribute("activeNav", "profile");
         return "profile";
     }

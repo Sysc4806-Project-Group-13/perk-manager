@@ -6,11 +6,14 @@ import com.perkmanager.perk_manager.services.PerkService;
 import com.perkmanager.perk_manager.services.UserService;
 import com.perkmanager.perk_manager.form.PerkForm;
 import com.perkmanager.perk_manager.model.DiscountType;
+import com.perkmanager.perk_manager.model.PerkReportReason;
 import com.perkmanager.perk_manager.search.PerkSearchCriteria;
+import com.perkmanager.perk_manager.services.PerkReportService;
 import com.perkmanager.perk_manager.view.MembershipLogo;
 import com.perkmanager.perk_manager.view.PerkText;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.stereotype.Controller;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -38,11 +41,19 @@ public class PerkController {
 
     private final PerkService perkService;
     private final UserService userService;
+    private final PerkReportService perkReportService;
 
-    // Constructor injection
-    public PerkController(PerkService perkService, UserService userService) {
+    @Autowired
+    public PerkController(PerkService perkService, UserService userService,
+                          PerkReportService perkReportService) {
         this.perkService = perkService;
         this.userService = userService;
+        this.perkReportService = perkReportService;
+    }
+
+    // Keeps direct controller tests that don't cover reporting lightweight.
+    public PerkController(PerkService perkService, UserService userService) {
+        this(perkService, userService, null);
     }
 
     // ---------- JSON API ----------
@@ -194,6 +205,9 @@ public class PerkController {
                 parseDiscountType(discountType), expiring, onlyMine ? myIds : null);
 
         List<Perk> perks = perkService.searchActivePerks(criteria);
+        Set<Long> perkIds = perks.stream().map(Perk::getId).collect(java.util.stream.Collectors.toSet());
+        Set<Long> reportedPerkIds = loggedIn && perkReportService != null
+                ? perkReportService.reportedPerkIds(userId, perkIds) : Set.of();
         var votes = perkService.votesForPerks(perks.stream().map(Perk::getId).toList());
         List<PerkRow> rows = perks.stream().map(p -> {
             int score = 0;
@@ -204,7 +218,8 @@ public class PerkController {
                     if (loggedIn && java.util.Objects.equals(vote.getUser().getId(), userId)) myVote = vote.getValue();
                 }
             }
-            return new PerkRow(p, myIds.contains(p.getMembership().getId()), score, myVote);
+            return new PerkRow(p, myIds.contains(p.getMembership().getId()), score, myVote,
+                    reportedPerkIds.contains(p.getId()));
         }).toList();
 
         // The search already returns soonest expiry first. For votes, highest score first;
@@ -227,6 +242,9 @@ public class PerkController {
         model.addAttribute("expiring", criteria.expiringWithinDays());
         model.addAttribute("mine", onlyMine);
         model.addAttribute("loggedIn", loggedIn);
+        model.addAttribute("reportedPerkIds", reportedPerkIds);
+        model.addAttribute("reportReasons", PerkReportReason.values());
+        model.addAttribute("reportSource", "perks");
         model.addAttribute("filtersActive", criteria.hasFilters());
         // Dropdown contents
         model.addAttribute("options", perkService.filterOptions());
@@ -262,18 +280,56 @@ public class PerkController {
         return "redirect:/perks";
     }
 
+    @PostMapping("/perks/{perkId}/report")
+    public String reportPerk(@PathVariable Long perkId,
+                             @RequestParam PerkReportReason reason,
+                             @RequestParam(required = false) String comment,
+                             @RequestParam(defaultValue = "perks") String source,
+                             HttpServletRequest request,
+                             RedirectAttributes redirectAttributes) {
+        String redirectPath = switch (source) {
+            case "profile" -> "/profile";
+            case "memberships" -> "/memberships";
+            default -> "/perks";
+        };
+        Long userId = AuthController.currentUserId(request);
+        if (userId == null) {
+            redirectAttributes.addFlashAttribute("error", "Log in to report a perk.");
+            return "redirect:/login";
+        }
+        try {
+            if (perkReportService == null) {
+                throw new IllegalStateException("Perk reporting is not available.");
+            }
+            perkReportService.reportPerk(userId, perkId, reason, comment);
+            redirectAttributes.addFlashAttribute(
+                    redirectPath.equals("/perks") ? "successMessage" : "message",
+                    "Your report has been submitted.");
+        } catch (IllegalArgumentException e) {
+            redirectAttributes.addFlashAttribute("error", e.getMessage());
+        }
+        return "redirect:" + redirectPath;
+    }
+
     // One row on the page: a perk, and whether it belongs to one of the viewer's memberships
     public static class PerkRow {
         private final Perk perk;
         private final boolean matchesProfile;
         private final int voteScore;
         private final Short myVote;
+        private final boolean reportedByUser;
 
         public PerkRow(Perk perk, boolean matchesProfile, int voteScore, Short myVote) {
+            this(perk, matchesProfile, voteScore, myVote, false);
+        }
+
+        public PerkRow(Perk perk, boolean matchesProfile, int voteScore, Short myVote,
+                       boolean reportedByUser) {
             this.perk = perk;
             this.matchesProfile = matchesProfile;
             this.voteScore = voteScore;
             this.myVote = myVote;
+            this.reportedByUser = reportedByUser;
         }
 
         public Perk getPerk() { return perk; }
@@ -283,5 +339,6 @@ public class PerkController {
         public boolean isMatchesProfile() { return matchesProfile; }
         public int getVoteScore() { return voteScore; }
         public Short getMyVote() { return myVote; }
+        public boolean isReportedByUser() { return reportedByUser; }
     }
 }

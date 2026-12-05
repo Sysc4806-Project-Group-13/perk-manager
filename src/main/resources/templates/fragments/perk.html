@@ -28,6 +28,23 @@
             <span class="badge" data-variant="destructive" th:if="${row.endingSoon}">Ends soon</span>
             <span class="badge" th:if="${showOwnership and row.matchesProfile}">Your membership</span>
         </div>
+        <details th:if="${loggedIn and !row.reportedByUser}" class="mt-3">
+            <summary class="btn" role="button">Report perk</summary>
+            <form th:action="@{/perks/{id}/report(id=${row.perk.id})}" method="post" class="mt-2 grid max-w-lg gap-2">
+                <label class="label" th:for="|report-reason-${row.perk.id}|">Reason</label>
+                <select class="select" th:id="|report-reason-${row.perk.id}|" name="reason" required>
+                    <option value="">Choose a reason</option>
+                    <option th:each="reason : ${reportReasons}" th:value="${reason.name()}" th:text="${reason.label}"></option>
+                </select>
+                <label class="label" th:for="|report-comment-${row.perk.id}|">Comment (optional)</label>
+                <textarea class="textarea" th:id="|report-comment-${row.perk.id}|" name="comment" rows="2"
+                          maxlength="2000" placeholder="Add details to help admins review this report"></textarea>
+                <input type="hidden" name="source" th:value="${reportSource}">
+                <button class="btn justify-self-start" type="submit">Submit report</button>
+            </form>
+        </details>
+        <span th:if="${loggedIn and row.reportedByUser}" class="badge mt-3">You reported this perk</span>
+        <a th:unless="${loggedIn}" th:href="@{/login}" class="mt-3 inline-block text-sm">Log in to report this perk</a>
     </section>
 
     <aside class="flex items-center gap-1">
