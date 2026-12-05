@@ -14,6 +14,30 @@
         <div class="alert" th:if="${message}"><section><p th:text="${message}"></p></section></div>
         <div class="alert" data-variant="destructive" th:if="${error}"><section><p th:text="${error}"></p></section></div>
 
+        <section id="reports" class="card">
+            <header>
+                <h2>Reported perks</h2>
+                <p>Open a perk to review report reasons and user comments.</p>
+            </header>
+            <section>
+                <p th:if="${#lists.isEmpty(reportedPerks)}" class="text-muted-foreground">No perks have been reported.</p>
+                <div class="table-container" th:unless="${#lists.isEmpty(reportedPerks)}">
+                    <table class="table">
+                        <thead><tr><th>Perk</th><th>Membership</th><th>Report count</th><th>Latest report</th></tr></thead>
+                        <tbody>
+                        <tr th:each="item : ${reportedPerks}">
+                            <td><a class="underline" th:href="@{/admin/reports/perks/{id}(id=${item.perkId})}"
+                                   th:text="${item.title}">Perk title</a></td>
+                            <td th:text="${item.membershipName}">Membership</td>
+                            <td th:text="${item.reportCount}">1</td>
+                            <td th:text="${#temporals.format(item.latestReportAt, 'MMM d, yyyy h:mm a')}">Date</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </section>
+
         <section id="users" class="card">
             <header>
                 <h2>User accounts</h2>
