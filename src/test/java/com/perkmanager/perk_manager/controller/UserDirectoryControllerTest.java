@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
 import org.springframework.ui.ExtendedModelMap;
 import org.springframework.web.servlet.mvc.support.RedirectAttributesModelMap;
+import com.perkmanager.perk_manager.services.PostedPerkSummary;
 
 import java.util.List;
 import java.util.Optional;
@@ -118,5 +119,33 @@ class UserDirectoryControllerTest {
         assertEquals("redirect:/users", view);
         assertEquals("That user does not exist.", redirect.getFlashAttributes().get("error"));
         verify(userService, never()).membershipsOf(any());
+    }
+    // A user's public page gets the list of perks that user posted.
+    @Test
+    void userPageListsThePerksTheUserPosted() {
+        loginAs(null);
+        User user = mock(User.class);
+        when(user.getUsername()).thenReturn("alex");
+        when(userService.findById(3L)).thenReturn(Optional.of(user));
+        List<PostedPerkSummary> posted = List.of(new PostedPerkSummary(12L, "10% off", "Visa", 3));
+        when(userService.postedPerksOf(3L)).thenReturn(posted);
+
+        controller.user(3L, request, model, redirect);
+
+        assertSame(posted, model.getAttribute("postedPerks"));
+    }
+
+    // A user who posted nothing gets an empty list, which the page shows as an empty message.
+    @Test
+    void userPageGivesAnEmptyListWhenNothingWasPosted() {
+        loginAs(null);
+        User user = mock(User.class);
+        when(user.getUsername()).thenReturn("alex");
+        when(userService.findById(3L)).thenReturn(Optional.of(user));
+        when(userService.postedPerksOf(3L)).thenReturn(List.of());
+
+        controller.user(3L, request, model, redirect);
+
+        assertTrue(((List<?>) model.getAttribute("postedPerks")).isEmpty());
     }
 }

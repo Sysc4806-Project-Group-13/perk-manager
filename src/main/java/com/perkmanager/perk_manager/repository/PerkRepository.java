@@ -20,6 +20,9 @@ public interface PerkRepository extends JpaRepository<Perk, Long> {
     // Retrieves all the perks belonging to any membership in a user's profile
     @EntityGraph(attributePaths = "membership")
     List<Perk> findByMembershipIdIn(Collection<Long> membershipIds);
+    // Retrieves the perks a user posted, newest first
+    @EntityGraph(attributePaths = "membership")
+    List<Perk> findByCreatedByIdOrderByIdDesc(Long userId);
 
     // Retrieve all perks that have a particular discount type (ex. every PERCENTAGE perk)
     @EntityGraph(attributePaths = "membership")

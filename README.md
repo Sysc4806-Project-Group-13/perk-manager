@@ -61,6 +61,11 @@ Badges are earned from reputation. Only the highest badge earned is shown.
 - The badge appears next to the reputation score on the user's profile and public user page.
 - Contributor badges are separate from the administrator indicator.
 
+### Contribution History
+- A user's profile and public user page list the perks they have posted, newest first.
+- Each entry shows the perk title, its membership and its vote score (the total of all votes on that perk).
+- A user who has not posted any perks sees an empty message.
+
 ---
 ## Technology Stack
 

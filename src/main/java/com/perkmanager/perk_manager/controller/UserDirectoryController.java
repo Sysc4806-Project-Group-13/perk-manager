@@ -45,6 +45,7 @@ public class UserDirectoryController {
         long reputation = userService.reputationOf(userId);
         model.addAttribute("reputation", reputation);
         model.addAttribute("badge", ContributorBadge.forReputation(reputation));
+        model.addAttribute("postedPerks", userService.postedPerksOf(userId));
         model.addAttribute("memberships", userService.membershipsOf(userId));
         model.addAttribute("self", userId.equals(AuthController.currentUserId(request)));
         model.addAttribute("activeNav", "users");

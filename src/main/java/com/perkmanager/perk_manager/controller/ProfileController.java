@@ -55,6 +55,7 @@ public class ProfileController {
         long reputation = userService.reputationOf(userId);
         model.addAttribute("reputation", reputation);
         model.addAttribute("badge", ContributorBadge.forReputation(reputation));
+        model.addAttribute("postedPerks", userService.postedPerksOf(userId));
         model.addAttribute("memberships", userService.membershipsOf(userId));
         model.addAttribute("availableMemberships", userService.membershipsNotOwnedBy(userId));
         var perks = userService.perksForUser(userId);
