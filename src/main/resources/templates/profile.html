@@ -11,6 +11,7 @@
         </h1>
         <p class="text-muted-foreground">
             Reputation: <strong th:text="${reputation}">0</strong>
+            <span class="badge" data-variant="outline" th:if="${badge != null}" th:text="${badge.label}">Bronze contributor</span>
             <span class="text-sm">(votes received on the perks you posted)</span>
         </p>
 

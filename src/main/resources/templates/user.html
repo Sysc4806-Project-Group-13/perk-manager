@@ -10,6 +10,7 @@
             <h1 class="text-3xl font-semibold tracking-tight" th:text="${profileName}">username</h1>
             <p class="text-muted-foreground">
                 Reputation: <strong th:text="${reputation}">0</strong>
+                <span class="badge" data-variant="outline" th:if="${badge != null}" th:text="${badge.label}">Bronze contributor</span>
             </p>
             <p class="text-muted-foreground" th:if="${self}">
                 This is you. <a th:href="@{/profile}">Go to your profile</a> to change your memberships.

@@ -2,6 +2,7 @@ package com.perkmanager.perk_manager.controller;
 
 import com.perkmanager.perk_manager.model.User;
 import com.perkmanager.perk_manager.services.UserService;
+import com.perkmanager.perk_manager.services.ContributorBadge;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -41,7 +42,9 @@ public class UserDirectoryController {
             return "redirect:/users";
         }
         model.addAttribute("profileName", user.get().getUsername());
-        model.addAttribute("reputation", userService.reputationOf(userId));
+        long reputation = userService.reputationOf(userId);
+        model.addAttribute("reputation", reputation);
+        model.addAttribute("badge", ContributorBadge.forReputation(reputation));
         model.addAttribute("memberships", userService.membershipsOf(userId));
         model.addAttribute("self", userId.equals(AuthController.currentUserId(request)));
         model.addAttribute("activeNav", "users");

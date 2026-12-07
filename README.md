@@ -52,8 +52,16 @@ Perk Manager helps people discover, share, and organize discounts associated wit
 - The score updates as votes are added, changed or removed, and can be negative.
 - It is shown on the user's own profile and on their public user page.
 
----
+### Contributor Badges
+Badges are earned from reputation. Only the highest badge earned is shown.
+- Bronze contributor: reputation of 5 or more
+- Silver contributor: reputation of 20 or more
+- Gold contributor: reputation of 50 or more
+- Below 5 there is no badge.
+- The badge appears next to the reputation score on the user's profile and public user page.
+- Contributor badges are separate from the administrator indicator.
 
+---
 ## Technology Stack
 
 - **Backend:** Java 25, Spring Boot 4
