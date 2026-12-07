@@ -7,7 +7,10 @@
 <main>
     <section class="flex flex-col gap-6">
         <div class="flex flex-col gap-1">
-            <h1 class="text-3xl font-semibold tracking-tight" th:text="${profileName}">username</h1>
+            <div class="flex flex-wrap items-center gap-3">
+                <h1 class="text-3xl font-semibold tracking-tight" th:text="${profileName}">username</h1>
+                <span class="badge" data-variant="destructive" th:if="${profileIsAdmin}">Administrator</span>
+            </div>
             <p class="text-muted-foreground" th:if="${self}">
                 This is you. <a th:href="@{/profile}">Go to your profile</a> to change your memberships.
             </p>
