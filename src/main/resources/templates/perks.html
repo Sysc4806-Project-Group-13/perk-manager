@@ -23,6 +23,9 @@
                 <p th:text="${successMessage}"></p>
             </section>
         </div>
+        <div class="alert" data-variant="destructive" th:if="${error}">
+            <section><p th:text="${error}"></p></section>
+        </div>
 
         <form th:action="@{/perks}" method="get" class="flex flex-col gap-4">
             <!-- Row 1: search box with product autocomplete -->
@@ -126,6 +129,7 @@
                     <th>Area</th>
                     <th>Expires</th>
                     <th>Votes</th>
+                    <th>Report</th>
                 </tr>
                 </thead>
                 <tbody>
@@ -161,6 +165,25 @@
                             </form>
                         </th:block>
                         <a th:unless="${loggedIn}" th:href="@{/login}" class="text-sm">Log in to vote</a>
+                    </td>
+                    <td>
+                        <details th:if="${loggedIn and !row.reportedByUser}">
+                            <summary class="btn" role="button">Report</summary>
+                            <form th:action="@{/perks/{id}/report(id=${row.perk.id})}" method="post" class="mt-2 grid min-w-56 gap-2">
+                                <label class="label" th:for="|report-reason-${row.perk.id}|">Reason</label>
+                                <select class="select" th:id="|report-reason-${row.perk.id}|" name="reason" required>
+                                    <option value="">Choose a reason</option>
+                                    <option th:each="reason : ${reportReasons}" th:value="${reason.name()}" th:text="${reason.label}"></option>
+                                </select>
+                                <label class="label" th:for="|report-comment-${row.perk.id}|">Comment (optional)</label>
+                                <textarea class="textarea" th:id="|report-comment-${row.perk.id}|" name="comment"
+                                          rows="2" maxlength="2000"></textarea>
+                                <input type="hidden" name="source" value="perks">
+                                <button class="btn justify-self-start" type="submit">Submit report</button>
+                            </form>
+                        </details>
+                        <span th:if="${loggedIn and row.reportedByUser}" class="badge">Reported</span>
+                        <a th:unless="${loggedIn}" th:href="@{/login}" class="text-sm">Log in to report</a>
                     </td>
                 </tr>
                 </tbody>

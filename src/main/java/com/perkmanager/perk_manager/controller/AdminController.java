@@ -3,6 +3,7 @@ package com.perkmanager.perk_manager.controller;
 import com.perkmanager.perk_manager.services.MembershipService;
 import com.perkmanager.perk_manager.services.PerkService;
 import com.perkmanager.perk_manager.services.UserService;
+import com.perkmanager.perk_manager.services.PerkReportService;
 import com.perkmanager.perk_manager.form.PerkForm;
 import com.perkmanager.perk_manager.model.DiscountType;
 import jakarta.servlet.http.HttpServletRequest;
@@ -23,13 +24,16 @@ public class AdminController {
     private final UserService userService;
     private final MembershipService membershipService;
     private final PerkService perkService;
+    private final PerkReportService perkReportService;
 
     public AdminController(UserService userService,
                            MembershipService membershipService,
-                           PerkService perkService) {
+                           PerkService perkService,
+                           PerkReportService perkReportService) {
         this.userService = userService;
         this.membershipService = membershipService;
         this.perkService = perkService;
+        this.perkReportService = perkReportService;
     }
 
     @GetMapping("/admin")
@@ -38,10 +42,23 @@ public class AdminController {
         model.addAttribute("users", userService.listUserSummaries());
         model.addAttribute("memberships", membershipService.getAllMemberships());
         model.addAttribute("perks", perkService.getAllPerks());
+        model.addAttribute("reportedPerks", perkReportService.reportedPerks());
         model.addAttribute("discountTypes", DiscountType.values());
         model.addAttribute("currentAdminId", adminId);
         model.addAttribute("activeNav", "admin");
         return "admin";
+    }
+
+    @GetMapping("/admin/reports/perks/{perkId}")
+    public String perkReports(@PathVariable Long perkId,
+                              HttpServletRequest request,
+                              Model model) {
+        requireAdmin(request);
+        model.addAttribute("perk", perkReportService.findPerk(perkId));
+        model.addAttribute("reports", perkReportService.reportsForPerk(perkId));
+        model.addAttribute("reasonCounts", perkReportService.reasonCountsForPerk(perkId));
+        model.addAttribute("activeNav", "admin");
+        return "admin-perk-reports";
     }
 
     @PostMapping("/admin/users/{userId}/promote")

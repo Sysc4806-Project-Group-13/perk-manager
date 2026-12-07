@@ -5,8 +5,11 @@ import com.perkmanager.perk_manager.services.MembershipService;
 import com.perkmanager.perk_manager.model.Perk;
 import com.perkmanager.perk_manager.services.PerkService;
 import com.perkmanager.perk_manager.services.UserService;
+import com.perkmanager.perk_manager.services.PerkReportService;
+import com.perkmanager.perk_manager.model.PerkReportReason;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.stereotype.Controller;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -23,12 +26,20 @@ public class MembershipController {
     private final MembershipService membershipService;
     private final PerkService perkService;
     private final UserService userService;
+    private final PerkReportService perkReportService;
 
     // Constructor injection
-    public MembershipController(MembershipService membershipService, PerkService perkService, UserService userService) {
+    @Autowired
+    public MembershipController(MembershipService membershipService, PerkService perkService,
+                                UserService userService, PerkReportService perkReportService) {
         this.membershipService = membershipService;
         this.perkService = perkService;
         this.userService = userService;
+        this.perkReportService = perkReportService;
+    }
+
+    public MembershipController(MembershipService membershipService, PerkService perkService, UserService userService) {
+        this(membershipService, perkService, userService, null);
     }
 
     // ---------- JSON API ----------
@@ -57,8 +68,12 @@ public class MembershipController {
         boolean onlyMine = mine && loggedIn;
 
         // Every active perk matching the keyword, grouped by the membership it belongs to
-        Map<Long, List<Perk>> perksByMembership = perkService.searchActivePerks(keyword, null, null).stream()
+        List<Perk> activePerks = perkService.searchActivePerks(keyword, null, null);
+        Map<Long, List<Perk>> perksByMembership = activePerks.stream()
                 .collect(Collectors.groupingBy(p -> p.getMembership().getId()));
+        Set<Long> reportedPerkIds = loggedIn && perkReportService != null
+                ? perkReportService.reportedPerkIds(userId, activePerks.stream().map(Perk::getId).toList())
+                : Set.of();
 
         List<MembershipPerks> rows = membershipService.getAllMemberships().stream()
                 // keep m if onlyMine toggle is off, or if the membership id is in the user's set of ids
@@ -74,6 +89,9 @@ public class MembershipController {
         model.addAttribute("q", keyword);
         model.addAttribute("mine", onlyMine);
         model.addAttribute("loggedIn", loggedIn);
+        model.addAttribute("reportedPerkIds", reportedPerkIds);
+        model.addAttribute("reportReasons", PerkReportReason.values());
+        model.addAttribute("reportSource", "memberships");
         model.addAttribute("activeNav", "memberships");
         return "memberships";
     }
