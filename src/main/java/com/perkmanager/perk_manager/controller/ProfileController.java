@@ -51,6 +51,7 @@ public class ProfileController {
             return "redirect:/login";
         }
         model.addAttribute("profileName", user.get().getUsername());
+        model.addAttribute("reputation", userService.reputationOf(userId));
         model.addAttribute("memberships", userService.membershipsOf(userId));
         model.addAttribute("availableMemberships", userService.membershipsNotOwnedBy(userId));
         var perks = userService.perksForUser(userId);

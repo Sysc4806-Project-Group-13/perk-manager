@@ -41,6 +41,7 @@ public class UserDirectoryController {
             return "redirect:/users";
         }
         model.addAttribute("profileName", user.get().getUsername());
+        model.addAttribute("reputation", userService.reputationOf(userId));
         model.addAttribute("memberships", userService.membershipsOf(userId));
         model.addAttribute("self", userId.equals(AuthController.currentUserId(request)));
         model.addAttribute("activeNav", "users");

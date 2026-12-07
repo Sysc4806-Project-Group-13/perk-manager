@@ -45,6 +45,13 @@ Perk Manager helps people discover, share, and organize discounts associated wit
 - Users can update or remove their existing votes.
 - Perks display their accumulated community vote scores.
 
+### Contributor Reputation
+- A user's reputation is the total of votes on the perks they posted: each upvote is +1 and each downvote is -1.
+- Votes the author casts on their own perks are not counted.
+- Perks with no recorded author (the seeded ones) count for nobody.
+- The score updates as votes are added, changed or removed, and can be negative.
+- It is shown on the user's own profile and on their public user page.
+
 ---
 
 ## Technology Stack

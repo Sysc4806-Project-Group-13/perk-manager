@@ -7,6 +7,7 @@ import com.perkmanager.perk_manager.repository.MembershipRepository;
 import com.perkmanager.perk_manager.repository.PerkRepository;
 import com.perkmanager.perk_manager.repository.UserRepository;
 import com.perkmanager.perk_manager.utility.PasswordHasher;
+import com.perkmanager.perk_manager.repository.PerkVoteRepository;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -31,12 +32,20 @@ public class UserService {
     private final UserRepository userRepository;
     private final MembershipRepository membershipRepository;
     private final PerkRepository perkRepository;
+    private final PerkVoteRepository voteRepository;
 
     public UserService(UserRepository userRepository, MembershipRepository membershipRepository,
-                       PerkRepository perkRepository) {
+                       PerkRepository perkRepository, PerkVoteRepository voteRepository) {
         this.userRepository = userRepository;
         this.membershipRepository = membershipRepository;
         this.perkRepository = perkRepository;
+        this.voteRepository = voteRepository;
+    }
+
+    // Reputation = upvotes minus downvotes on the perks this user posted.
+    @Transactional(readOnly = true)
+    public long reputationOf(Long userId) {
+        return userId == null ? 0 : voteRepository.reputationOf(userId);
     }
 
     // ---------- Accounts ----------

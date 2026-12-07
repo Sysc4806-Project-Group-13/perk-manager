@@ -9,6 +9,10 @@
         <h1 class="text-3xl font-semibold tracking-tight">
             Welcome, <span th:text="${profileName}">user</span>
         </h1>
+        <p class="text-muted-foreground">
+            Reputation: <strong th:text="${reputation}">0</strong>
+            <span class="text-sm">(votes received on the perks you posted)</span>
+        </p>
 
         <div class="alert" th:if="${message}">
             <section><p th:text="${message}"></p></section>
