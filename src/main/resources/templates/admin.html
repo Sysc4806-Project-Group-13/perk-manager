@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{::main})}">
+<head>
+    <title>Administration - Perk Manager</title>
+</head>
+<body>
+<main>
+    <section class="flex flex-col gap-8">
+        <div>
+            <h1 class="text-3xl font-semibold tracking-tight">Administration</h1>
+            <p class="text-muted-foreground">Manage accounts, memberships, and community-submitted perks.</p>
+        </div>
+
+        <div class="alert" th:if="${message}"><section><p th:text="${message}"></p></section></div>
+        <div class="alert" data-variant="destructive" th:if="${error}"><section><p th:text="${error}"></p></section></div>
+
+        <section id="reports" class="card">
+            <header>
+                <h2>Reported perks</h2>
+                <p>Open a perk to review report reasons and user comments.</p>
+            </header>
+            <section>
+                <p th:if="${#lists.isEmpty(reportedPerks)}" class="text-muted-foreground">No perks have been reported.</p>
+                <div class="table-container" th:unless="${#lists.isEmpty(reportedPerks)}">
+                    <table class="table">
+                        <thead><tr><th>Perk</th><th>Membership</th><th>Report count</th><th>Latest report</th></tr></thead>
+                        <tbody>
+                        <tr th:each="item : ${reportedPerks}">
+                            <td><a class="underline" th:href="@{/admin/reports/perks/{id}(id=${item.perkId})}"
+                                   th:text="${item.title}">Perk title</a></td>
+                            <td th:text="${item.membershipName}">Membership</td>
+                            <td th:text="${item.reportCount}">1</td>
+                            <td th:text="${#temporals.format(item.latestReportAt, 'MMM d, yyyy h:mm a')}">Date</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </section>
+
+        <section id="users" class="card">
+            <header>
+                <h2>User accounts</h2>
+                <p>Review accounts and grant or remove administrator status.</p>
+            </header>
+            <section class="overflow-x-auto">
+                <table class="table">
+                    <thead><tr><th>Username</th><th>Memberships</th><th>Role</th><th>Manage role</th></tr></thead>
+                    <tbody>
+                    <tr th:each="user : ${users}">
+                        <td th:text="${user.username}">username</td>
+                        <td th:text="${user.membershipCount}">0</td>
+                        <td th:text="${user.admin} ? 'Administrator' : 'User'">User</td>
+                        <td>
+                            <form th:if="${!user.admin}" th:action="@{/admin/users/{id}/promote(id=${user.id})}" method="post">
+                                <button class="btn" type="submit">Make administrator</button>
+                            </form>
+                            <form th:if="${user.admin and user.id != currentAdminId}"
+                                  th:action="@{/admin/users/{id}/demote(id=${user.id})}" method="post">
+                                <button class="btn" data-variant="outline" type="submit">Remove administrator</button>
+                            </form>
+                            <span th:if="${user.admin and user.id == currentAdminId}"
+                                  class="text-sm text-muted-foreground">You cannot remove your own access.</span>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </section>
+        </section>
+
+        <section id="memberships" class="card">
+            <header>
+                <h2>Memberships</h2>
+                <p>Adding, editing, or removing a platform membership.</p>
+            </header>
+            <section class="grid gap-4">
+                <form th:action="@{/admin/memberships}" method="post" class="grid gap-2 rounded border border-border p-4">
+                    <h3 class="font-semibold">Add membership</h3>
+                    <label class="label" for="newMembershipName">Name</label>
+                    <input class="input" id="newMembershipName" name="name" maxlength="100" required>
+                    <label class="label" for="newMembershipDescription">Description</label>
+                    <textarea class="textarea" id="newMembershipDescription" name="description" rows="2"></textarea>
+                    <button class="btn justify-self-start" type="submit">Add membership</button>
+                </form>
+
+                <div th:if="${#lists.isEmpty(memberships)}" class="text-muted-foreground">No memberships exist.</div>
+                <div th:each="membership : ${memberships}" class="rounded border border-border p-4">
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                            <h3 class="font-semibold" th:text="${membership.name}">Membership name</h3>
+                            <p class="text-sm text-muted-foreground" th:text="${membership.description} ?: 'No description'"></p>
+                        </div>
+                        <div class="flex flex-wrap gap-2">
+                            <details>
+                                <summary class="btn" role="button">Modify membership</summary>
+                                <form th:action="@{/admin/memberships/{id}(id=${membership.id})}" method="post" class="mt-3 grid gap-2">
+                                    <label class="label" th:for="|membership-name-${membership.id}|">Name</label>
+                                    <input class="input" th:id="|membership-name-${membership.id}|" name="name" maxlength="100"
+                                           th:value="${membership.name}" required>
+                                    <label class="label" th:for="|membership-description-${membership.id}|">Description</label>
+                                    <textarea class="textarea" th:id="|membership-description-${membership.id}|" name="description" rows="2"
+                                              th:text="${membership.description}"></textarea>
+                                    <button class="btn justify-self-start" type="submit">Save changes</button>
+                                </form>
+                            </details>
+                            <form th:action="@{/admin/memberships/{id}/delete(id=${membership.id})}" method="post"
+                                  onsubmit="return confirm('Remove this membership, its perks, and saved user links?')">
+                                <button class="btn" data-variant="destructive" type="submit">Remove membership</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </section>
+
+        <section id="perks" class="card">
+            <header>
+                <h2>Perks</h2>
+                <p>Review all perks and remove inappropriate, misleading, or invalid submissions.</p>
+            </header>
+            <section class="overflow-x-auto">
+                <div th:if="${#lists.isEmpty(perks)}" class="text-muted-foreground">No perks have been posted.</div>
+                <table th:unless="${#lists.isEmpty(perks)}" class="table">
+                    <thead><tr><th>Perk</th><th>Membership</th><th>Expires</th><th>Actions</th></tr></thead>
+                    <tbody>
+                    <tr th:each="perk : ${perks}">
+                        <td>
+                            <strong th:text="${perk.title}">Title</strong>
+                            <div class="text-sm text-muted-foreground" th:text="${perk.productName}">Product</div>
+                            <div class="text-sm" th:text="${perk.description}"></div>
+                        </td>
+                        <td th:text="${perk.membership.name}">Membership</td>
+                        <td th:text="${perk.expiryDate} ?: 'Never'">Never</td>
+                        <td>
+                            <details class="mb-2">
+                                <summary class="btn" role="button">Modify perk</summary>
+                                <form th:action="@{/admin/perks/{id}(id=${perk.id})}" method="post" class="mt-3 grid min-w-64 gap-2">
+                                    <label class="label" th:for="|perk-title-${perk.id}|">Title</label>
+                                    <input class="input" th:id="|perk-title-${perk.id}|" name="title" maxlength="100"
+                                           th:value="${perk.title}" required>
+
+                                    <label class="label" th:for="|perk-product-${perk.id}|">Product or service</label>
+                                    <input class="input" th:id="|perk-product-${perk.id}|" name="productName" maxlength="100"
+                                           th:value="${perk.productName}" required>
+
+                                    <label class="label" th:for="|perk-description-${perk.id}|">Description</label>
+                                    <textarea class="textarea" th:id="|perk-description-${perk.id}|" name="description" rows="2"
+                                              th:text="${perk.description}"></textarea>
+
+                                    <label class="label" th:for="|perk-type-${perk.id}|">Discount type</label>
+                                    <select class="select" th:id="|perk-type-${perk.id}|" name="discountType" required>
+                                        <option th:each="type : ${discountTypes}" th:value="${type}"
+                                                th:text="${type}" th:selected="${type == perk.discountType}"></option>
+                                    </select>
+
+                                    <label class="label" th:for="|perk-value-${perk.id}|">Discount value</label>
+                                    <input class="input" type="number" step="0.01" min="0"
+                                           th:id="|perk-value-${perk.id}|" name="discountValue"
+                                           th:value="${perk.discountValue}">
+
+                                    <label class="label" th:for="|perk-area-${perk.id}|">Geographic area</label>
+                                    <input class="input" th:id="|perk-area-${perk.id}|" name="geographicArea" maxlength="100"
+                                           th:value="${perk.geographicArea}">
+
+                                    <label class="label" th:for="|perk-expiry-${perk.id}|">Expiry date</label>
+                                    <input class="input" type="date" th:id="|perk-expiry-${perk.id}|" name="expiryDate"
+                                           th:value="${perk.expiryDate != null ? #temporals.format(perk.expiryDate, 'yyyy-MM-dd') : ''}">
+
+                                    <label class="label" th:for="|perk-membership-${perk.id}|">Membership</label>
+                                    <select class="select" th:id="|perk-membership-${perk.id}|" name="membershipId" required>
+                                        <option th:each="membership : ${memberships}" th:value="${membership.id}"
+                                                th:text="${membership.name}"
+                                                th:selected="${membership.id == perk.membership.id}"></option>
+                                    </select>
+                                    <button class="btn justify-self-start" type="submit">Save changes</button>
+                                </form>
+                            </details>
+                            <form th:action="@{/admin/perks/{id}/delete(id=${perk.id})}" method="post"
+                                  onsubmit="return confirm('Permanently remove this perk?')">
+                                <button class="btn" data-variant="destructive" type="submit">Remove perk</button>
+                            </form>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </section>
+        </section>
+    </section>
+</main>
+</body>
+</html>

@@ -23,6 +23,9 @@
                 <p th:text="${successMessage}"></p>
             </section>
         </div>
+        <div class="alert" data-variant="destructive" th:if="${error}">
+            <section><p th:text="${error}"></p></section>
+        </div>
 
         <form th:action="@{/perks}" method="get" class="flex flex-col gap-4">
             <!-- Row 1: search box with product autocomplete -->
@@ -100,13 +103,22 @@
             <p class="text-sm text-muted-foreground">Perks that work anywhere are always included when you pick an area.</p>
         </form>
 
-        <p th:if="${#lists.isEmpty(rows)}" class="text-muted-foreground">
-            No active perks match your search. Try a different keyword or remove a filter.
-        </p>
+        <section class="empty border border-dashed" th:if="${#lists.isEmpty(rows)}">
+            <header>
+                <figure>
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m13.5 8.5-5 5"/><path d="m8.5 8.5 5 5"/><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                </figure>
+                <h3>No perks found</h3>
+                <p>No active perks match your search. Try a different keyword or remove a filter.</p>
+            </header>
+            <section th:if="${filtersActive}">
+                <a th:href="@{/perks}" class="btn" data-variant="outline" data-size="sm">Clear search</a>
+            </section>
+        </section>
         <p th:unless="${#lists.isEmpty(rows)}" class="text-sm text-muted-foreground"
            th:text="${#lists.size(rows)} + (${#lists.size(rows)} == 1 ? ' perk found' : ' perks found')">3 perks found</p>
 
-                <div class="overflow-x-auto" th:unless="${#lists.isEmpty(rows)}">
+                <div class="table-container" th:unless="${#lists.isEmpty(rows)}">
             <table class="table">
                 <thead>
                 <tr>
@@ -117,6 +129,7 @@
                     <th>Area</th>
                     <th>Expires</th>
                     <th>Votes</th>
+                    <th>Report</th>
                 </tr>
                 </thead>
                 <tbody>
@@ -152,6 +165,25 @@
                             </form>
                         </th:block>
                         <a th:unless="${loggedIn}" th:href="@{/login}" class="text-sm">Log in to vote</a>
+                    </td>
+                    <td>
+                        <details th:if="${loggedIn and !row.reportedByUser}">
+                            <summary class="btn" role="button">Report</summary>
+                            <form th:action="@{/perks/{id}/report(id=${row.perk.id})}" method="post" class="mt-2 grid min-w-56 gap-2">
+                                <label class="label" th:for="|report-reason-${row.perk.id}|">Reason</label>
+                                <select class="select" th:id="|report-reason-${row.perk.id}|" name="reason" required>
+                                    <option value="">Choose a reason</option>
+                                    <option th:each="reason : ${reportReasons}" th:value="${reason.name()}" th:text="${reason.label}"></option>
+                                </select>
+                                <label class="label" th:for="|report-comment-${row.perk.id}|">Comment (optional)</label>
+                                <textarea class="textarea" th:id="|report-comment-${row.perk.id}|" name="comment"
+                                          rows="2" maxlength="2000"></textarea>
+                                <input type="hidden" name="source" value="perks">
+                                <button class="btn justify-self-start" type="submit">Submit report</button>
+                            </form>
+                        </details>
+                        <span th:if="${loggedIn and row.reportedByUser}" class="badge">Reported</span>
+                        <a th:unless="${loggedIn}" th:href="@{/login}" class="text-sm">Log in to report</a>
                     </td>
                 </tr>
                 </tbody>

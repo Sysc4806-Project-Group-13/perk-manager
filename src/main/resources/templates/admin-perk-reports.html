@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{::main})}">
+<head>
+    <title>Perk reports - Perk Manager</title>
+</head>
+<body>
+<main>
+    <section class="flex flex-col gap-6">
+        <a th:href="@{/admin#reports}" class="btn self-start" data-variant="outline">Back to administration</a>
+
+        <section class="card">
+            <header>
+                <p class="text-sm text-muted-foreground" th:text="${perk.membership.name}">Membership</p>
+                <h1 class="text-2xl font-semibold" th:text="${perk.title}">Perk title</h1>
+                <p th:text="${perk.productName}">Product</p>
+                <p th:if="${perk.description}" th:text="${perk.description}">Description</p>
+                <p class="text-sm text-muted-foreground">
+                    <span th:text="${perk.discountType}">PERCENTAGE</span>
+                    <span th:if="${perk.discountValue != null}" th:text="${perk.discountValue}">10</span>
+                </p>
+            </header>
+        </section>
+
+        <section class="card">
+            <header>
+                <h2>Reasons reported</h2>
+                <p>Reasons are ordered from most to least frequent.</p>
+            </header>
+            <section>
+                <p th:if="${#lists.isEmpty(reasonCounts)}" class="text-muted-foreground">No reports remain for this perk.</p>
+                <ol class="grid gap-2" th:unless="${#lists.isEmpty(reasonCounts)}">
+                    <li th:each="item : ${reasonCounts}" class="flex items-center justify-between gap-4">
+                        <span th:text="${item.reason.label}">Reason</span>
+                        <span class="badge" th:text="${item.count}">1</span>
+                    </li>
+                </ol>
+            </section>
+        </section>
+
+        <section class="card">
+            <header>
+                <h2>Reports and comments</h2>
+                <p>All reports, newest first. Reports without comments are included.</p>
+            </header>
+            <section class="grid gap-3">
+                <article th:each="report : ${reports}" class="rounded border border-border p-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <strong th:text="${report.reason.label}">Reason</strong>
+                        <span class="text-sm text-muted-foreground"
+                              th:text="|${report.user.username} · ${#temporals.format(report.reportedAt, 'MMM d, yyyy h:mm a')}|">
+                            user · date</span>
+                    </div>
+                    <p class="mt-2 whitespace-pre-wrap" th:text="${report.comment} ?: 'No comment provided.'">Comment</p>
+                </article>
+            </section>
+        </section>
+    </section>
+</main>
+</body>
+</html>

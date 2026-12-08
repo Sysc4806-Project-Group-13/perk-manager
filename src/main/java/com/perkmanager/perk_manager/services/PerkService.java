@@ -17,6 +17,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.http.HttpStatus;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.data.domain.Sort;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -72,10 +73,46 @@ public class PerkService {
         return membershipRepository.findAllByOrderByNameAsc();
     }
 
+    @Transactional(readOnly = true)
+    public List<Perk> getAllPerks() {
+        return perkRepository.findAll(Sort.by(Sort.Direction.DESC, "id"));
+    }
+
+    @Transactional
+    public void deletePerk(Long perkId) {
+        Perk perk = perkRepository.findById(perkId)
+                .orElseThrow(() -> new IllegalArgumentException("That perk does not exist."));
+        perkRepository.delete(perk);
+    }
+
     // Create and save a new perk.
     @Transactional
     public Perk createPerk(PerkForm form) {
+        Membership membership = validateAndFindMembership(form);
+        Perk perk = new Perk(
+                form.getTitle().trim(),
+                form.getProductName().trim(),
+                form.getDiscountType(),
+                membership
+        );
+        applyForm(perk, form);
+        return perkRepository.save(perk);
+    }
 
+    @Transactional
+    public Perk updatePerk(Long perkId, PerkForm form) {
+        Membership membership = validateAndFindMembership(form);
+        Perk perk = perkRepository.findById(perkId)
+                .orElseThrow(() -> new IllegalArgumentException("That perk does not exist."));
+        perk.setTitle(form.getTitle().trim());
+        perk.setProductName(form.getProductName().trim());
+        perk.setDiscountType(form.getDiscountType());
+        perk.setMembership(membership);
+        applyForm(perk, form);
+        return perk;
+    }
+
+    private Membership validateAndFindMembership(PerkForm form) {
         if (form == null) {
             throw new IllegalArgumentException("Perk details are required.");
         }
@@ -143,22 +180,15 @@ public class PerkService {
                 .findById(form.getMembershipId())
                 .orElseThrow(() -> new IllegalArgumentException(
                         "Selected membership does not exist."));
+        return membership;
+    }
 
-        // Create the perk.
-        Perk perk = new Perk(
-                form.getTitle().trim(),
-                form.getProductName().trim(),
-                type,
-                membership
-        );
-
+    private void applyForm(Perk perk, PerkForm form) {
         perk.setDescription(form.getDescription());
-        perk.setDiscountValue(
-                type == DiscountType.FREE_ITEM ? null : value);
+        perk.setDiscountValue(form.getDiscountType() == DiscountType.FREE_ITEM
+                ? null : form.getDiscountValue());
         perk.setExpiryDate(form.getExpiryDate());
         perk.setGeographicArea(form.getGeographicArea());
-
-        return perkRepository.save(perk);
     }
 
     // Active perks matching a keyword, optionally limited to an area and to a set of memberships.
