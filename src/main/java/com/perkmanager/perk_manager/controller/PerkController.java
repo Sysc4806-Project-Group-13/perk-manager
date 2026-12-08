@@ -11,7 +11,10 @@ import com.perkmanager.perk_manager.search.PerkSearchCriteria;
 import com.perkmanager.perk_manager.services.PerkReportService;
 import com.perkmanager.perk_manager.view.MembershipLogo;
 import com.perkmanager.perk_manager.view.PerkText;
+import com.perkmanager.perk_manager.search.PerkRelevance;
+
 import jakarta.servlet.http.HttpServletRequest;
+
 import org.springframework.stereotype.Controller;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.ui.Model;
@@ -35,6 +38,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.Locale;
 import java.util.Comparator;
+import java.net.URI;
 
 // Perks: an HTML search page (/perks) and a JSON endpoint (/api/perks)
 @Controller
@@ -43,7 +47,12 @@ public class PerkController {
     private final PerkService perkService;
     private final UserService userService;
     private final PerkReportService perkReportService;
+
+    // Sort options for the perks page: "expiry" (soonest expiry first, the default) or "votes" (highest score first)
+    public static final String SORT_EXPIRY = "expiry";
+    public static final String SORT_VOTES = "votes";
     public static final String SORT_NEWEST = "newest";
+    public static final String SORT_RELEVANCE = "relevance";
 
     @Autowired
     public PerkController(PerkService perkService, UserService userService,
@@ -169,10 +178,6 @@ public class PerkController {
 
     // ---------- HTML page ----------
 
-    // Sort options for the perks page: "expiry" (soonest expiry first, the default) or "votes" (highest score first)
-    public static final String SORT_EXPIRY = "expiry";
-    public static final String SORT_VOTES = "votes";
-
     // The page without a sort choice: sorted by expiry (keeps older callers and tests working)
     // 9 argument method adds SORT_EXPIRY and calls the 10 argument one
     public String perks(String q, boolean productOnly, String area, Long membershipId,
@@ -201,7 +206,7 @@ public class PerkController {
                         @RequestParam(required = false) String discountType,
                         @RequestParam(required = false) Integer expiring,
                         @RequestParam(defaultValue = "false") boolean mine,
-                        @RequestParam(defaultValue = SORT_EXPIRY) String sort,
+                        @RequestParam(defaultValue = "") String sort,
                         @RequestParam(required = false) String product,
                         @RequestParam(required = false) String expiresFrom,
                         @RequestParam(required = false) String expiresBy,
@@ -219,6 +224,13 @@ public class PerkController {
         PerkSearchCriteria criteria = new PerkSearchCriteria(q, productOnly, area, membershipId,
                 parseDiscountType(discountType), expiring, onlyMine ? myIds : null,
                 product, parseDate(expiresFrom), parseDate(expiresBy), includeExpired);
+
+        // No explicit choice: best match when searching, otherwise soonest expiry
+        // if a sort is picked, use it
+        // if no sort is picked, and no search text, sort by expiry
+        // if no sort is picked, and there is search text, sort by relevance
+        String effectiveSort = !sort.isBlank() ? sort
+                : criteria.keyword().isEmpty() ? SORT_EXPIRY : SORT_RELEVANCE;
 
         List<Perk> perks = perkService.searchActivePerks(criteria);
         Set<Long> perkIds = perks.stream().map(Perk::getId).collect(java.util.stream.Collectors.toSet());
@@ -240,7 +252,7 @@ public class PerkController {
 
         // The search already returns soonest expiry first. For votes, highest score first;
         // the sort is stable, so ties keep the soonest-expiry order.
-        boolean byVotes = SORT_VOTES.equals(sort);
+        boolean byVotes = SORT_VOTES.equals(effectiveSort);
         if (byVotes) {
             rows = rows.stream()
                     .sorted(Comparator.comparing(PerkRow::isExpired)
@@ -248,7 +260,7 @@ public class PerkController {
                     .toList();
         }
 
-        boolean byNewest = SORT_NEWEST.equals(sort);
+        boolean byNewest = SORT_NEWEST.equals(effectiveSort);
         if (byNewest) {
             // active perks first, then highest ID first
             rows = rows.stream()
@@ -257,9 +269,21 @@ public class PerkController {
                     .toList();
         }
 
+        // sort by relevance if it is the chosen sort, and if there is search text
+        boolean byRelevance = SORT_RELEVANCE.equals(effectiveSort) && !criteria.keyword().isEmpty();
+        if (byRelevance) {
+            // stable sort: ties keep soonest-expiry order
+            rows = rows.stream()
+                    .sorted(Comparator.comparing(PerkRow::isExpired)
+                            .thenComparing(Comparator.comparingInt((PerkRow r) ->
+                                    PerkRelevance.score(r.getPerk(), criteria.keyword())).reversed()))
+                    .toList();
+        }
+
         // Echo the chosen values back so the form keeps showing them
         model.addAttribute("rows", rows);
-        model.addAttribute("sort", byVotes ? SORT_VOTES :  byNewest ? SORT_NEWEST : SORT_EXPIRY);
+        model.addAttribute("sort", byVotes ? SORT_VOTES :  byNewest ? SORT_NEWEST : byRelevance ? SORT_RELEVANCE : SORT_EXPIRY);
+        model.addAttribute("sortChoice", sort);
         model.addAttribute("q", criteria.keyword());
         model.addAttribute("productOnly", productOnly);
         model.addAttribute("area", criteria.area());
@@ -302,12 +326,30 @@ public class PerkController {
         }
     }
 
+    // "/perks" plus the search settings of the page the request came from, if it was /perks
+    // essentially reads the page you came from and reuses its search settings
+    private static String perksUrl(HttpServletRequest request) {
+        String referer = request.getHeader("Referer");
+        if (referer == null) return "/perks";
+        try {
+            URI uri = URI.create(referer);
+            String path = uri.getPath();
+            String query = uri.getRawQuery();
+            if (path != null && path.endsWith("/perks") && query != null) {
+                return "/perks?" + query;
+            }
+        } catch (IllegalArgumentException e) {
+            // badly formed header: fall back to the plain page
+        }
+        return "/perks";
+    }
+
     @PostMapping("/perks/{perkId}/vote")
     public String vote(@PathVariable Long perkId, @RequestParam Short value, HttpServletRequest request) {
         Long userId = AuthController.currentUserId(request);
         if (userId == null) throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Log in to vote.");
         perkService.castVote(userId, perkId, value);
-        return "redirect:/perks";
+        return "redirect:" + perksUrl(request);
     }
 
     @PostMapping("/perks/{perkId}/vote/remove")
@@ -315,7 +357,7 @@ public class PerkController {
         Long userId = AuthController.currentUserId(request);
         if (userId == null) throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Log in to vote.");
         perkService.removeVote(userId, perkId);
-        return "redirect:/perks";
+        return "redirect:" + perksUrl(request);
     }
 
     @PostMapping("/perks/{perkId}/report")
@@ -346,7 +388,7 @@ public class PerkController {
         } catch (IllegalArgumentException e) {
             redirectAttributes.addFlashAttribute("error", e.getMessage());
         }
-        return "redirect:" + redirectPath;
+        return "redirect:" + (redirectPath.equals("/perks") ? perksUrl(request) : redirectPath);
     }
 
     // One row on the page: a perk, and whether it belongs to one of the viewer's memberships

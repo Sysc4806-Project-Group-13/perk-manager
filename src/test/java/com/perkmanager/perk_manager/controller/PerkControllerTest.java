@@ -373,6 +373,17 @@ class PerkControllerTest {
 
         assertEquals("expiry", model.getAttribute("sort"));
     }
+
+    @Test
+    void voteKeepsTheSearchSettings() {
+        loginAs(5L);
+        when(request.getHeader("Referer"))
+                .thenReturn("http://localhost:8080/perks?q=hotel&sort=votes");
+
+        String view = controller.vote(1L, (short) 1, request);
+
+        assertEquals("redirect:/perks?q=hotel&sort=votes", view);
+    }
 }
 
 
