@@ -383,4 +383,18 @@ class PerkServiceTest {
         assertEquals(List.of(new PopularPerk(high, 2), new PopularPerk(low, 1)), result);
     }
 
+    @Test
+    void recentPerksReturnsHighestIdsFirstUpToLimit() {
+        Perk first = mock(Perk.class);
+        Perk second = mock(Perk.class);
+        Perk third = mock(Perk.class);
+        when(first.getId()).thenReturn(1L);
+        when(second.getId()).thenReturn(2L);
+        when(third.getId()).thenReturn(3L);
+        when(perkRepository.searchActive(eq(""), any(LocalDate.class)))
+                .thenReturn(List.of(second, third, first));
+
+        assertEquals(List.of(third, second), perkService.recentPerks(2));
+    }
+
 }
