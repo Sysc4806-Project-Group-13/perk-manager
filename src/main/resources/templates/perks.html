@@ -9,7 +9,7 @@
         <div class="flex flex-wrap items-end justify-between gap-3">
             <div class="flex flex-col gap-1">
                 <h1 class="text-3xl font-semibold tracking-tight">Search perks</h1>
-                <p class="text-muted-foreground">Search active perks and narrow them with filters.</p>
+                <p class="text-muted-foreground">Search perks and narrow them with filters.</p>
             </div>
             <a th:if="${loggedIn}"
                th:href="@{/perks/new}"
@@ -118,6 +118,11 @@
                     <input type="checkbox" name="mine" value="true" th:checked="${mine}">
                     Only my memberships
                 </label>
+
+                <label class="flex items-center gap-2 text-sm">
+                    <input type="checkbox" name="includeExpired" value="true" th:checked="${includeExpired}">
+                    Show expired perks
+                </label>
             </div>
             <p class="text-sm text-muted-foreground">Perks that work anywhere are always included when you pick an area.</p>
         </form>
@@ -128,7 +133,7 @@
                     <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m13.5 8.5-5 5"/><path d="m8.5 8.5 5 5"/><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
                 </figure>
                 <h3>No perks found</h3>
-                <p>No active perks match your search. Try a different keyword or remove a filter.</p>
+                <p>No perks match your search. Try a different keyword or remove a filter.</p>
             </header>
             <section th:if="${filtersActive}">
                 <a th:href="@{/perks}" class="btn" data-variant="outline" data-size="sm">Clear search</a>
@@ -165,7 +170,10 @@
                         <span th:text="${row.perk.discountValue != null} ? ${row.perk.discountValue} : ''"></span>
                     </td>
                     <td th:text="${row.perk.geographicArea} ?: 'Anywhere'">Area</td>
-                    <td th:text="${row.perk.expiryDate} ?: 'Never'">Date</td>
+                    <td>
+                        <span th:text="${row.perk.expiryDate} ?: 'Never'">Date</span>
+                        <span class="badge" data-variant="destructive" th:if="${row.expired}">Expired</span>
+                    </td>
                     <td>
                         <span aria-label="Vote score" th:text="${row.voteScore}">0</span>
                         <th:block th:if="${loggedIn}">

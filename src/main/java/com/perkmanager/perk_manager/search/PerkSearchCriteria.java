@@ -15,7 +15,8 @@ public record PerkSearchCriteria (
         Set<Long> onlyMembershipIds, // all memberships (the "only mine" filter)
         String product,         // "" = any product, otherwise exact name (ignoring case)
         LocalDate expiresFrom,  // perk must still be valid on this date
-        LocalDate expiresBy     // perk must expire on or before this date
+        LocalDate expiresBy,     // perk must expire on or before this date
+        boolean includeExpired  // false (default) hides expired perks
 ){
     // Constructor normalizes the values every time a record is created
     public PerkSearchCriteria{
@@ -32,7 +33,16 @@ public record PerkSearchCriteria (
                               DiscountType discountType, Integer expiringWithinDays,
                               Set<Long> onlyMembershipIds) {
         this(keyword, productOnly, area, membershipId, discountType, expiringWithinDays,
-                onlyMembershipIds, null, null, null);
+                onlyMembershipIds, null, null, null, false);;
+    }
+
+    // Add a 10-argument constructor so the test from the last (advanced filtering) step still compiles
+    public PerkSearchCriteria(String keyword, boolean productOnly, String area, Long membershipId,
+                              DiscountType discountType, Integer expiringWithinDays,
+                              Set<Long> onlyMembershipIds, String product,
+                              LocalDate expiresFrom, LocalDate expiresBy) {
+        this(keyword, productOnly, area, membershipId, discountType, expiringWithinDays,
+                onlyMembershipIds, product, expiresFrom, expiresBy, false);
     }
 
     // The original keyword + area + membership search
@@ -43,6 +53,6 @@ public record PerkSearchCriteria (
     public boolean hasFilters() {
         return !keyword.isEmpty() || !area.isEmpty() || membershipId != null
                 || discountType != null || expiringWithinDays != null || onlyMembershipIds != null
-                || !product.isEmpty() || expiresFrom != null || expiresBy != null;
+                || !product.isEmpty() || expiresFrom != null || expiresBy != null || includeExpired;
     }
 }

@@ -130,7 +130,11 @@
                             <div class="text-sm" th:text="${perk.description}"></div>
                         </td>
                         <td th:text="${perk.membership.name}">Membership</td>
-                        <td th:text="${perk.expiryDate} ?: 'Never'">Never</td>
+                        <td>
+                            <span th:text="${perk.expiryDate} ?: 'Never'">Never</span>
+                            <span class="badge" data-variant="destructive"
+                                  th:if="${perk.expiryDate != null and perk.expiryDate.isBefore(#temporals.createToday())}">Expired</span>
+                        </td>
                         <td>
                             <details class="mb-2">
                                 <summary class="btn" role="button">Modify perk</summary>

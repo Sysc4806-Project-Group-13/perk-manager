@@ -346,4 +346,19 @@ class PerkServiceTest {
                 "", false, null, null, null, null, null, "hotel", today.plusDays(10), null)));
     }
 
+    @Test
+    void includedExpiredPerksAreListedLast() {
+        Membership visa = new Membership("Visa", null);
+        Perk expired = new Perk("Old", "Hotel", DiscountType.OTHER, visa);
+        expired.setExpiryDate(LocalDate.now().minusDays(1));
+        Perk active = new Perk("New", "Hotel", DiscountType.OTHER, visa);
+        when(perkRepository.searchActive(eq(""), any(LocalDate.class)))
+                .thenReturn(List.of(expired, active));
+
+        List<Perk> result = perkService.searchActivePerks(new PerkSearchCriteria(
+                "", false, null, null, null, null, null, null, null, null, true));
+
+        assertEquals(List.of(active, expired), result);
+    }
+
 }
