@@ -78,13 +78,32 @@
                 </div>
 
                 <div class="grid gap-2">
-                    <label class="label" for="expiring">Expires</label>
+                    <label class="label" for="expiring">Expiring within</label>
                     <select class="select" id="expiring" name="expiring">
                         <option value="">Any time</option>
                         <option value="30" th:selected="${expiring == 30}">Within 30 days</option>
                         <option value="90" th:selected="${expiring == 90}">Within 90 days</option>
                         <option value="180" th:selected="${expiring == 180}">Within 6 months</option>
                     </select>
+                </div>
+
+                <div class="grid gap-2">
+                    <label class="label" for="product">Product</label>
+                    <select class="select" id="product" name="product">
+                        <option value="">Any product</option>
+                        <option th:each="name : ${options.productNames}" th:value="${name}" th:text="${name}"
+                                th:selected="${#strings.equalsIgnoreCase(name, product)}">Movie Tickets</option>
+                    </select>
+                </div>
+
+                <div class="grid gap-2">
+                    <label class="label" for="expiresFrom">Still valid on</label>
+                    <input class="input" type="date" id="expiresFrom" name="expiresFrom" th:value="${expiresFrom}">
+                </div>
+
+                <div class="grid gap-2">
+                    <label class="label" for="expiresBy">Expires by</label>
+                    <input class="input" type="date" id="expiresBy" name="expiresBy" th:value="${expiresBy}">
                 </div>
 
                 <div class="grid gap-2">
