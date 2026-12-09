@@ -361,6 +361,7 @@ class PerkServiceTest {
         assertEquals(List.of(active, expired), result);
     }
 
+    // this test checks if the popular perks are ranked by score and that it skips perks with no votes
     @Test
     void popularPerksRanksByScoreAndSkipsUnvoted() {
         Perk low = mock(Perk.class);
