@@ -31,6 +31,7 @@
                 <tr th:each="u : ${users}">
                     <td>
                         <a th:href="@{/users/{id}(id=${u.id})}" th:text="${u.username}">username</a>
+                        <span class="badge" data-variant="destructive" th:if="${u.admin}">Administrator</span>
                         <span class="badge" th:if="${u.id == currentUserId}">You</span>
                     </td>
                     <td th:text="${u.membershipCount}">0</td>

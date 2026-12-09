@@ -52,6 +52,7 @@ public class ProfileController {
             return "redirect:/login";
         }
         model.addAttribute("profileName", user.get().getUsername());
+        model.addAttribute("profileIsAdmin", user.get().isAdmin());
         long reputation = userService.reputationOf(userId);
         model.addAttribute("reputation", reputation);
         model.addAttribute("badge", ContributorBadge.forReputation(reputation));

@@ -6,9 +6,12 @@
 <body>
 <main>
     <section class="flex flex-col gap-6">
-        <h1 class="text-3xl font-semibold tracking-tight">
-            Welcome, <span th:text="${profileName}">user</span>
-        </h1>
+        <div class="flex flex-wrap items-center gap-3">
+            <h1 class="text-3xl font-semibold tracking-tight">
+                Welcome, <span th:text="${profileName}">user</span>
+            </h1>
+            <span class="badge" data-variant="destructive" th:if="${profileIsAdmin}">Administrator</span>
+        </div>
         <p class="text-muted-foreground">
             Reputation: <strong th:text="${reputation}">0</strong>
             <span class="badge" data-variant="outline" th:if="${badge != null}" th:text="${badge.label}">Bronze contributor</span>
