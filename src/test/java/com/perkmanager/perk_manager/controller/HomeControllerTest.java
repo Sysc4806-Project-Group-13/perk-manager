@@ -1,14 +1,20 @@
 package com.perkmanager.perk_manager.controller;
 
+import com.perkmanager.perk_manager.services.PerkService;
+
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 @WebMvcTest(HomeController.class)
 class HomeControllerTest {
+
+    @MockitoBean
+    private PerkService perkService;
 
     @Autowired
     private MockMvcTester mvc;

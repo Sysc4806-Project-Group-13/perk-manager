@@ -361,4 +361,27 @@ class PerkServiceTest {
         assertEquals(List.of(active, expired), result);
     }
 
+    // this test checks if the popular perks are ranked by score and that it skips perks with no votes
+    @Test
+    void popularPerksRanksByScoreAndSkipsUnvoted() {
+        Perk low = mock(Perk.class);
+        Perk high = mock(Perk.class);
+        Perk unvoted = mock(Perk.class);
+        when(low.getId()).thenReturn(1L);
+        when(high.getId()).thenReturn(2L);
+        when(unvoted.getId()).thenReturn(3L);
+        when(perkRepository.searchActive(eq(""), any(LocalDate.class)))
+                .thenReturn(List.of(low, high, unvoted));
+        User user = mock(User.class);
+        List<PerkVote> votes = List.of(
+                new PerkVote(user, low, (short) 1),
+                new PerkVote(user, high, (short) 1),
+                new PerkVote(user, high, (short) 1));
+        when(voteRepository.findByPerkIdIn(List.of(1L, 2L, 3L))).thenReturn(votes);
+
+        List<PopularPerk> result = perkService.popularPerks(5);
+
+        assertEquals(List.of(new PopularPerk(high, 2), new PopularPerk(low, 1)), result);
+    }
+
 }

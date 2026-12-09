@@ -24,6 +24,8 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Set;
 import java.util.Comparator;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 import java.math.BigDecimal;
 
@@ -304,5 +306,26 @@ public class PerkService {
     @Transactional(readOnly = true)
     public List<PerkVote> votesForPerks(List<Long> perkIds) {
         return perkIds.isEmpty() ? List.of() : voteRepository.findByPerkIdIn(perkIds);
+    }
+
+    // Active perks with a positive score, highest first
+    @Transactional(readOnly = true)
+    public List<PopularPerk> popularPerks(int limit) {
+        // Step 1: active perks only, soonest expiry first
+        List<Perk> active = searchActivePerks(PerkSearchCriteria.of("", null, null));
+
+        // Step 2: add up the votes for each perk
+        Map<Long, Integer> scores = votesForPerks(active.stream().map(Perk::getId).toList())
+                .stream()
+                .collect(Collectors.groupingBy(v -> v.getPerk().getId(),
+                        Collectors.summingInt(v -> v.getValue())));
+
+        // Step 3: rank them (the sort is stable, so ties keep soonest-expiry order)
+        return active.stream()
+                .map(p -> new PopularPerk(p, scores.getOrDefault(p.getId(), 0)))
+                .filter(item -> item.score() > 0)
+                .sorted(Comparator.comparingInt(PopularPerk::score).reversed())
+                .limit(limit)
+                .toList();
     }
 }
