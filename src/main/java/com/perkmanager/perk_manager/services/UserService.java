@@ -7,10 +7,14 @@ import com.perkmanager.perk_manager.repository.MembershipRepository;
 import com.perkmanager.perk_manager.repository.PerkRepository;
 import com.perkmanager.perk_manager.repository.UserRepository;
 import com.perkmanager.perk_manager.utility.PasswordHasher;
+import com.perkmanager.perk_manager.repository.PerkVoteRepository;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.data.domain.Sort;
+import com.perkmanager.perk_manager.model.PerkVote;
+import java.util.HashMap;
+import java.util.Map;
 
 import java.time.LocalDate;
 import java.util.Comparator;
@@ -31,12 +35,38 @@ public class UserService {
     private final UserRepository userRepository;
     private final MembershipRepository membershipRepository;
     private final PerkRepository perkRepository;
+    private final PerkVoteRepository voteRepository;
 
     public UserService(UserRepository userRepository, MembershipRepository membershipRepository,
-                       PerkRepository perkRepository) {
+                       PerkRepository perkRepository, PerkVoteRepository voteRepository) {
         this.userRepository = userRepository;
         this.membershipRepository = membershipRepository;
         this.perkRepository = perkRepository;
+        this.voteRepository = voteRepository;
+    }
+
+    // Reputation = upvotes minus downvotes on the perks this user posted.
+    @Transactional(readOnly = true)
+    public long reputationOf(Long userId) {
+        return userId == null ? 0 : voteRepository.reputationOf(userId);
+    }
+
+    // The perks this user has posted, newest first, each with its total vote score
+    @Transactional(readOnly = true)
+    public List<PostedPerkSummary> postedPerksOf(Long userId) {
+        List<Perk> perks = perkRepository.findByCreatedByIdOrderByIdDesc(userId);
+        if (perks.isEmpty()) {
+            return List.of();
+        }
+        List<Long> perkIds = perks.stream().map(Perk::getId).toList();
+        Map<Long, Long> scores = new HashMap<>();
+        for (PerkVote vote : voteRepository.findByPerkIdIn(perkIds)) {
+            scores.merge(vote.getPerk().getId(), (long) vote.getValue(), Long::sum);
+        }
+        return perks.stream()
+                .map(p -> new PostedPerkSummary(p.getId(), p.getTitle(),
+                        p.getMembership().getName(), scores.getOrDefault(p.getId(), 0L)))
+                .toList();
     }
 
     // ---------- Accounts ----------

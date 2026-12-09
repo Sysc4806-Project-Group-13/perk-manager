@@ -14,6 +14,8 @@ import jakarta.persistence.Table;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import com.fasterxml.jackson.annotation.JsonIgnore;
+
 
 // Perk Entity
 @Entity
@@ -58,6 +60,13 @@ public class Perk {
     @JoinColumn(name = "membership_id", nullable = false)
     private Membership membership;
 
+    // The user who posted this perk. Null for seeded perks, or if that user no longer exists.
+    // Ignored in JSON so the /api/perks endpoint never serializes a user
+    @JsonIgnore
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "created_by")
+    private User createdBy;
+
     // Required by JPA
     public Perk() { }
 
@@ -94,6 +103,9 @@ public class Perk {
 
     public Membership getMembership() { return membership; }
     public void setMembership(Membership membership) { this.membership = membership; }
+
+    public User getCreatedBy() { return createdBy; }
+    public void setCreatedBy(User createdBy) { this.createdBy = createdBy; }
 
     @Override
     public boolean equals(Object o){
