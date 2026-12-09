@@ -43,6 +43,7 @@ public class PerkController {
     private final PerkService perkService;
     private final UserService userService;
     private final PerkReportService perkReportService;
+    public static final String SORT_NEWEST = "newest";
 
     @Autowired
     public PerkController(PerkService perkService, UserService userService,
@@ -248,9 +249,18 @@ public class PerkController {
                     .toList();
         }
 
+        boolean byNewest = SORT_NEWEST.equals(sort);
+        if (byNewest) {
+            // active perks first, then highest ID first
+            rows = rows.stream()
+                    .sorted(Comparator.comparing(PerkRow::isExpired)
+                            .thenComparing(r -> r.getPerk().getId(), Comparator.reverseOrder()))
+                    .toList();
+        }
+
         // Echo the chosen values back so the form keeps showing them
         model.addAttribute("rows", rows);
-        model.addAttribute("sort", byVotes ? SORT_VOTES : SORT_EXPIRY);
+        model.addAttribute("sort", byVotes ? SORT_VOTES :  byNewest ? SORT_NEWEST : SORT_EXPIRY);
         model.addAttribute("q", criteria.keyword());
         model.addAttribute("productOnly", productOnly);
         model.addAttribute("area", criteria.area());

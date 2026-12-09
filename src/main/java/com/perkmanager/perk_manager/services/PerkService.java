@@ -328,4 +328,13 @@ public class PerkService {
                 .limit(limit)
                 .toList();
     }
+
+    // Active perks, most recently posted first (IDs increase with each new perk)
+    @Transactional(readOnly = true)
+    public List<Perk> recentPerks(int limit) {
+        return searchActivePerks(PerkSearchCriteria.of("", null, null)).stream()
+                .sorted(Comparator.comparing(Perk::getId, Comparator.reverseOrder()))
+                .limit(limit)
+                .toList();
+    }
 }
