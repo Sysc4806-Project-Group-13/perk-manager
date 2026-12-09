@@ -195,4 +195,87 @@ class UserServiceIntegrationTest {
                                 hasProperty("voteScore", is(1)),
                                 hasProperty("myVote", is((short) 1))))));
     }
+
+    @Test
+    void adminCanPromoteUserAndManageMembershipPerksAndReportsThroughWebFlow() throws Exception {
+        // Sign in with the administrator seeded by the admin migration.
+        var adminLogin = mockMvc.perform(post("/login").param("username", "admin").param("password", "admin"))
+                .andExpect(status().is3xxRedirection()).andExpect(redirectedUrl("/profile")).andReturn();
+        MockHttpSession adminSession = (MockHttpSession) adminLogin.getRequest().getSession(false);
+        org.junit.jupiter.api.Assertions.assertNotNull(adminSession);
+        org.junit.jupiter.api.Assertions.assertEquals(true, adminSession.getAttribute(AuthController.SESSION_IS_ADMIN));
+        mockMvc.perform(get("/admin").session(adminSession)).andExpect(status().isOk()).andExpect(view().name("admin"));
+
+        // A normal account is blocked until an administrator promotes it.
+        String username = "admin-it-" + UUID.randomUUID().toString().substring(0, 10);
+        String password = "integration-pass";
+        var registration = mockMvc.perform(post("/register").param("username", username)
+                        .param("password", password).param("confirmPassword", password))
+                .andExpect(status().is3xxRedirection()).andReturn();
+        MockHttpSession userSession = (MockHttpSession) registration.getRequest().getSession(false);
+        Long userId = (Long) userSession.getAttribute(AuthController.SESSION_USER_ID);
+        mockMvc.perform(get("/admin").session(userSession)).andExpect(status().isForbidden());
+        mockMvc.perform(post("/admin/users/{userId}/promote", userId).session(adminSession))
+                .andExpect(status().is3xxRedirection());
+        entityManager.flush();
+        org.junit.jupiter.api.Assertions.assertEquals(1, jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM users WHERE id = ? AND is_admin = TRUE", Integer.class, userId));
+
+        // A fresh login reads the promoted role from the database and can reach admin pages.
+        var promotedLogin = mockMvc.perform(post("/login").param("username", username).param("password", password))
+                .andExpect(status().is3xxRedirection()).andReturn();
+        MockHttpSession promotedSession = (MockHttpSession) promotedLogin.getRequest().getSession(false);
+        org.junit.jupiter.api.Assertions.assertEquals(true,
+                promotedSession.getAttribute(AuthController.SESSION_IS_ADMIN));
+        mockMvc.perform(get("/admin").session(promotedSession)).andExpect(status().isOk());
+
+        // The promoted administrator creates a membership used by a regular member's perk.
+        String membershipName = "Admin integration " + UUID.randomUUID().toString().substring(0, 8);
+        mockMvc.perform(post("/admin/memberships").session(promotedSession)
+                        .param("name", membershipName).param("description", "Admin managed"))
+                .andExpect(status().is3xxRedirection());
+        entityManager.flush();
+        Long membershipId = jdbcTemplate.queryForObject(
+                "SELECT id FROM memberships WHERE name = ?", Long.class, membershipName);
+        mockMvc.perform(post("/profile/memberships").session(userSession).param("membershipId", membershipId.toString()))
+                .andExpect(status().is3xxRedirection());
+        String title = "Admin pipeline perk " + UUID.randomUUID().toString().substring(0, 8);
+        mockMvc.perform(post("/perks").session(userSession).param("title", title)
+                        .param("productName", "Test product").param("description", "Original description")
+                        .param("discountType", "PERCENTAGE").param("discountValue", "10")
+                        .param("membershipId", membershipId.toString()))
+                .andExpect(status().is3xxRedirection());
+        entityManager.flush();
+        Long perkId = jdbcTemplate.queryForObject("SELECT id FROM perks WHERE title = ?", Long.class, title);
+
+        // A user reports the perk; admins can inspect its reason totals and comments.
+        mockMvc.perform(post("/perks/{perkId}/report", perkId).session(userSession)
+                        .param("reason", "MISLEADING").param("comment", "The advertised amount is incorrect"))
+                .andExpect(status().is3xxRedirection());
+        entityManager.flush();
+        mockMvc.perform(get("/admin/reports/perks/{perkId}", perkId).session(promotedSession))
+                .andExpect(status().isOk()).andExpect(view().name("admin-perk-reports"))
+                .andExpect(model().attribute("reports", hasSize(1)))
+                .andExpect(model().attribute("reports", hasItem(
+                        hasProperty("comment", is("The advertised amount is incorrect")))))
+                .andExpect(model().attribute("reasonCounts", hasSize(1)));
+
+        // Admin edits and removes the perk, then removes its membership.
+        mockMvc.perform(post("/admin/perks/{perkId}", perkId).session(promotedSession)
+                        .param("title", title).param("productName", "Test product")
+                        .param("description", "Reviewed description").param("discountType", "PERCENTAGE")
+                        .param("discountValue", "20").param("membershipId", membershipId.toString()))
+                .andExpect(status().is3xxRedirection());
+        entityManager.flush();
+        org.junit.jupiter.api.Assertions.assertEquals(1, jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM perks WHERE id = ? AND discount_value = 20", Integer.class, perkId));
+        mockMvc.perform(post("/admin/perks/{perkId}/delete", perkId).session(promotedSession))
+                .andExpect(status().is3xxRedirection());
+        entityManager.clear();
+        mockMvc.perform(post("/admin/memberships/{membershipId}/delete", membershipId).session(promotedSession))
+                .andExpect(status().is3xxRedirection());
+        entityManager.flush();
+        org.junit.jupiter.api.Assertions.assertEquals(0, jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM memberships WHERE id = ?", Integer.class, membershipId));
+    }
 }
