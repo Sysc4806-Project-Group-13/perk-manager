@@ -8,6 +8,10 @@
     <section class="flex flex-col gap-6">
         <div class="flex flex-col gap-1">
             <h1 class="text-3xl font-semibold tracking-tight" th:text="${profileName}">username</h1>
+            <p class="text-muted-foreground">
+                Reputation: <strong th:text="${reputation}">0</strong>
+                <span class="badge" data-variant="outline" th:if="${badge != null}" th:text="${badge.label}">Bronze contributor</span>
+            </p>
             <p class="text-muted-foreground" th:if="${self}">
                 This is you. <a th:href="@{/profile}">Go to your profile</a> to change your memberships.
             </p>
@@ -26,6 +30,28 @@
                     <li th:each="m : ${memberships}">
                         <strong th:text="${m.name}">Membership</strong>
                         <span class="text-sm text-muted-foreground" th:text="${m.description}"></span>
+                    </li>
+                </ul>
+            </section>
+        </div>
+        <div class="card">
+            <header>
+                <h2>Perks posted</h2>
+                <p>Perks added by this user, newest first.</p>
+            </header>
+            <section>
+                <p th:if="${#lists.isEmpty(postedPerks)}" class="text-muted-foreground">
+                    No perks posted yet.
+                </p>
+                <ul class="grid gap-2" th:unless="${#lists.isEmpty(postedPerks)}">
+                    <li th:each="p : ${postedPerks}" class="flex items-center justify-between gap-2">
+                        <span>
+                            <strong th:text="${p.title}">Perk title</strong>
+                            <span class="badge" data-variant="outline" th:text="${p.membershipName}">Membership</span>
+                        </span>
+                        <span class="text-sm text-muted-foreground">
+                            Score: <strong th:text="${p.score}">0</strong>
+                        </span>
                     </li>
                 </ul>
             </section>

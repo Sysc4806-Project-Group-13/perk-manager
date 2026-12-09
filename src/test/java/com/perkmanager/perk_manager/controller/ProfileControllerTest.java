@@ -11,6 +11,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
 import org.springframework.ui.ExtendedModelMap;
+import com.perkmanager.perk_manager.services.PostedPerkSummary;
 
 import java.util.List;
 import java.util.Optional;
@@ -71,5 +72,31 @@ class ProfileControllerTest {
         assertSame(perk, rows.get(0).getPerk());
         assertEquals(0, rows.get(0).getVoteScore());
         assertEquals((short) 1, rows.get(0).getMyVote());
+    }
+    // The profile page gets the list of perks the logged-in user posted.
+    @Test
+    void profileListsThePerksTheUserPosted() {
+        User user = mock(User.class);
+        when(user.getUsername()).thenReturn("alex");
+        when(userService.findById(8L)).thenReturn(Optional.of(user));
+        List<PostedPerkSummary> posted = List.of(new PostedPerkSummary(12L, "10% off", "Visa", 3));
+        when(userService.postedPerksOf(8L)).thenReturn(posted);
+
+        controller.profile(request, model);
+
+        assertSame(posted, model.getAttribute("postedPerks"));
+    }
+
+    // A user who posted nothing gets an empty list, which the page shows as an empty message.
+    @Test
+    void profileGivesAnEmptyListWhenNothingWasPosted() {
+        User user = mock(User.class);
+        when(user.getUsername()).thenReturn("alex");
+        when(userService.findById(8L)).thenReturn(Optional.of(user));
+        when(userService.postedPerksOf(8L)).thenReturn(List.of());
+
+        controller.profile(request, model);
+
+        assertTrue(((List<?>) model.getAttribute("postedPerks")).isEmpty());
     }
 }
