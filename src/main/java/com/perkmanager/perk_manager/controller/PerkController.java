@@ -102,7 +102,8 @@ public class PerkController {
             RedirectAttributes redirectAttributes) {
 
         // Require authentication.
-        if (AuthController.currentUserId(request) == null) {
+        Long userId = AuthController.currentUserId(request);
+        if (userId == null) {
             return "redirect:/login";
         }
 
@@ -140,7 +141,7 @@ public class PerkController {
         }
 
         try {
-            perkService.createPerk(form);
+            perkService.createPerk(form, userId);
 
             redirectAttributes.addFlashAttribute(
                     "successMessage",
