@@ -87,9 +87,15 @@ public class PerkService {
         perkRepository.delete(perk);
     }
 
-    // Create and save a new perk.
+    // Create and save a new perk with no recorded author.
     @Transactional
     public Perk createPerk(PerkForm form) {
+        return createPerk(form, null);
+    }
+
+    // Create and save a new perk, recording which user posted it (null = no author).
+    @Transactional
+    public Perk createPerk(PerkForm form, Long creatorId) {
         Membership membership = validateAndFindMembership(form);
         Perk perk = new Perk(
                 form.getTitle().trim(),
@@ -98,6 +104,10 @@ public class PerkService {
                 membership
         );
         applyForm(perk, form);
+        if (creatorId != null) {
+            perk.setCreatedBy(userRepository.findById(creatorId)
+                    .orElseThrow(() -> new IllegalArgumentException("User not found.")));
+        }
         return perkRepository.save(perk);
     }
 
