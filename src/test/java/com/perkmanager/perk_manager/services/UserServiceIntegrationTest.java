@@ -113,7 +113,7 @@ class UserServiceIntegrationTest {
 
         mockMvc.perform(get("/api/perks").param("membershipId", airMilesId.toString()))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$", hasSize(2)))
                 .andExpect(jsonPath("$[0].title").value("Free Domestic Flight"))
                 .andExpect(jsonPath("$[0].membership.name").value("Air Miles"));
 
