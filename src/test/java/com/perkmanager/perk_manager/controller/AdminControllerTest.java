@@ -24,6 +24,7 @@ class AdminControllerTest {
     private AdminController controller;
     private MockHttpServletRequest request;
 
+    // Mock the controller's service dependencies and use an admin session by default.
     @BeforeEach void setUp() {
         users = mock(UserService.class);
         memberships = mock(MembershipService.class);
@@ -41,6 +42,7 @@ class AdminControllerTest {
         when(reports.reportedPerks()).thenReturn(List.of());
     }
 
+    // Protected admin routes reject both anonymous requests and regular signed-in users.
     @Test void everyAdminPageAndActionRejectsUnauthenticatedOrNonAdminRequests() {
         request.getSession().invalidate();
         assertThrows(ResponseStatusException.class, () -> controller.dashboard(request, new ExtendedModelMap()));
@@ -52,6 +54,7 @@ class AdminControllerTest {
         verifyNoInteractions(memberships, perks, reports);
     }
 
+    // The dashboard model supplies account, catalog, and report data to the admin page.
     @Test void dashboardShowsUserContentAndReportsForAdmin() {
         ExtendedModelMap model = new ExtendedModelMap();
         assertEquals("admin", controller.dashboard(request, model));
@@ -62,6 +65,7 @@ class AdminControllerTest {
         assertEquals(5L, model.get("currentAdminId"));
     }
 
+    // Admins can change other users' roles, but the current admin cannot demote themself.
     @Test void promotionAndDemotionCallUserManagementAndPreventSelfDemotion() {
         var flash = new RedirectAttributesModelMap();
         assertEquals("redirect:/admin", controller.promoteUser(8L, request, flash));
@@ -72,6 +76,7 @@ class AdminControllerTest {
         verify(users, never()).setAdminStatus(5L, false);
     }
 
+    // Membership create/edit/delete and perk edit/delete actions delegate to their services.
     @Test void adminCanManageMembershipsAndPerks() {
         var flash = new RedirectAttributesModelMap();
         assertEquals("redirect:/admin#memberships", controller.createMembership(" Gold ", "desc", request, flash));
@@ -93,6 +98,7 @@ class AdminControllerTest {
         verify(perks).deletePerk(4L);
     }
 
+    // The report detail page needs the perk, individual reports, and grouped reason counts.
     @Test void adminCanViewReportBreakdown() {
         ExtendedModelMap model = new ExtendedModelMap();
         assertEquals("admin-perk-reports", controller.perkReports(7L, request, model));
