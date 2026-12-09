@@ -239,6 +239,15 @@ public class PerkService {
                     || (p.getExpiryDate() != null && !p.getExpiryDate().isAfter(cutoff)))
                 .filter(p -> c.onlyMembershipIds() == null
                     || c.onlyMembershipIds().contains(p.getMembership().getId()))
+                .filter(p -> c.product().isEmpty()
+                        || p.getProductName().equalsIgnoreCase(c.product()))
+                // never-expiring perks are valid on any date
+                .filter(p -> c.expiresFrom() == null
+                        || p.getExpiryDate() == null
+                        || !p.getExpiryDate().isBefore(c.expiresFrom()))
+                // never-expiring perks don't "expire by" any date
+                .filter(p -> c.expiresBy() == null
+                        || (p.getExpiryDate() != null && !p.getExpiryDate().isAfter(c.expiresBy())))
                 .toList();
     }
 

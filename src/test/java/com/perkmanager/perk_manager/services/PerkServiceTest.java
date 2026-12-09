@@ -330,4 +330,20 @@ class PerkServiceTest {
         assertEquals(List.of("Movie Tickets"), options.getProductNames());
     }
 
+    @Test
+    void searchFiltersByProductAndExpiryDates() {
+        LocalDate today = LocalDate.now();
+        Membership visa = new Membership("Visa", null);
+        Perk soon = new Perk("A", "Hotel", DiscountType.OTHER, visa);
+        soon.setExpiryDate(today.plusDays(5));
+        Perk never = new Perk("B", "Hotel", DiscountType.OTHER, visa);
+        Perk other = new Perk("C", "Coffee", DiscountType.OTHER, visa);
+        when(perkRepository.searchActive("", today)).thenReturn(List.of(soon, never, other));
+
+        assertEquals(List.of(soon), perkService.searchActivePerks(new PerkSearchCriteria(
+                "", false, null, null, null, null, null, "hotel", null, today.plusDays(10))));
+        assertEquals(List.of(never), perkService.searchActivePerks(new PerkSearchCriteria(
+                "", false, null, null, null, null, null, "hotel", today.plusDays(10), null)));
+    }
+
 }
