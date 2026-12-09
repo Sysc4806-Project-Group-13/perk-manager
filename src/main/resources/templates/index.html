@@ -13,6 +13,39 @@
         <p class="max-w-2xl text-lg text-balance text-muted-foreground">Find the perks that come with the memberships you have.</p>
         <a th:href="@{/memberships}" class="btn">Browse memberships</a>
     </section>
+
+    <section class="mx-auto flex w-full max-w-2xl flex-col gap-4">
+        <h2 class="text-2xl font-semibold tracking-tight">Popular perks</h2>
+
+        <p class="text-muted-foreground" th:if="${#lists.isEmpty(popular)}">
+            No popular perks yet. Upvote the ones you like.
+        </p>
+
+        <ol class="grid gap-3" th:unless="${#lists.isEmpty(popular)}">
+            <li class="flex items-start justify-between gap-3 border border-border p-3"
+                th:each="item : ${popular}">
+                <div>
+                    <strong th:text="${item.perk().title}">Perk title</strong>
+                    <span class="badge" th:if="${!#strings.isEmpty(item.benefit())}"
+                          th:text="${item.benefit()}">10% off</span>
+                    <div class="text-sm text-muted-foreground"
+                         th:text="${item.perk().membership.name} + ' · ' + ${item.perk().productName}">
+                        Visa · Hotel
+                    </div>
+                    <div class="text-sm text-muted-foreground"
+                         th:text="${item.perk().expiryDate != null} ? 'Ends ' + ${item.perk().expiryDate} : 'No expiry'">
+                        No expiry
+                    </div>
+                </div>
+                <span class="text-sm font-semibold"
+                      th:text="${item.score()} + (${item.score()} == 1 ? ' point' : ' points')">3 points</span>
+            </li>
+        </ol>
+
+        <a th:href="@{/perks(sort='votes')}" class="btn self-start" data-variant="outline">
+            See all perks by votes
+        </a>
+    </section>
 </main>
 </body>
 </html>

@@ -45,8 +45,28 @@ Perk Manager helps people discover, share, and organize discounts associated wit
 - Users can update or remove their existing votes.
 - Perks display their accumulated community vote scores.
 
----
+### Contributor Reputation
+- A user's reputation is the total of votes on the perks they posted: each upvote is +1 and each downvote is -1.
+- Votes the author casts on their own perks are not counted.
+- Perks with no recorded author (the seeded ones) count for nobody.
+- The score updates as votes are added, changed or removed, and can be negative.
+- It is shown on the user's own profile and on their public user page.
 
+### Contributor Badges
+Badges are earned from reputation. Only the highest badge earned is shown.
+- Bronze contributor: reputation of 5 or more
+- Silver contributor: reputation of 20 or more
+- Gold contributor: reputation of 50 or more
+- Below 5 there is no badge.
+- The badge appears next to the reputation score on the user's profile and public user page.
+- Contributor badges are separate from the administrator indicator.
+
+### Contribution History
+- A user's profile and public user page list the perks they have posted, newest first.
+- Each entry shows the perk title, its membership and its vote score (the total of all votes on that perk).
+- A user who has not posted any perks sees an empty message.
+
+---
 ## Technology Stack
 
 - **Backend:** Java 25, Spring Boot 4

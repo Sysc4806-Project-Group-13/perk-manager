@@ -330,4 +330,58 @@ class PerkServiceTest {
         assertEquals(List.of("Movie Tickets"), options.getProductNames());
     }
 
+    @Test
+    void searchFiltersByProductAndExpiryDates() {
+        LocalDate today = LocalDate.now();
+        Membership visa = new Membership("Visa", null);
+        Perk soon = new Perk("A", "Hotel", DiscountType.OTHER, visa);
+        soon.setExpiryDate(today.plusDays(5));
+        Perk never = new Perk("B", "Hotel", DiscountType.OTHER, visa);
+        Perk other = new Perk("C", "Coffee", DiscountType.OTHER, visa);
+        when(perkRepository.searchActive("", today)).thenReturn(List.of(soon, never, other));
+
+        assertEquals(List.of(soon), perkService.searchActivePerks(new PerkSearchCriteria(
+                "", false, null, null, null, null, null, "hotel", null, today.plusDays(10))));
+        assertEquals(List.of(never), perkService.searchActivePerks(new PerkSearchCriteria(
+                "", false, null, null, null, null, null, "hotel", today.plusDays(10), null)));
+    }
+
+    @Test
+    void includedExpiredPerksAreListedLast() {
+        Membership visa = new Membership("Visa", null);
+        Perk expired = new Perk("Old", "Hotel", DiscountType.OTHER, visa);
+        expired.setExpiryDate(LocalDate.now().minusDays(1));
+        Perk active = new Perk("New", "Hotel", DiscountType.OTHER, visa);
+        when(perkRepository.searchActive(eq(""), any(LocalDate.class)))
+                .thenReturn(List.of(expired, active));
+
+        List<Perk> result = perkService.searchActivePerks(new PerkSearchCriteria(
+                "", false, null, null, null, null, null, null, null, null, true));
+
+        assertEquals(List.of(active, expired), result);
+    }
+
+    // this test checks if the popular perks are ranked by score and that it skips perks with no votes
+    @Test
+    void popularPerksRanksByScoreAndSkipsUnvoted() {
+        Perk low = mock(Perk.class);
+        Perk high = mock(Perk.class);
+        Perk unvoted = mock(Perk.class);
+        when(low.getId()).thenReturn(1L);
+        when(high.getId()).thenReturn(2L);
+        when(unvoted.getId()).thenReturn(3L);
+        when(perkRepository.searchActive(eq(""), any(LocalDate.class)))
+                .thenReturn(List.of(low, high, unvoted));
+        User user = mock(User.class);
+        List<PerkVote> votes = List.of(
+                new PerkVote(user, low, (short) 1),
+                new PerkVote(user, high, (short) 1),
+                new PerkVote(user, high, (short) 1));
+        when(voteRepository.findByPerkIdIn(List.of(1L, 2L, 3L))).thenReturn(votes);
+
+        List<PopularPerk> result = perkService.popularPerks(5);
+
+        assertEquals(List.of(new PopularPerk(high, 2), new PopularPerk(low, 1)), result);
+    }
+
 }

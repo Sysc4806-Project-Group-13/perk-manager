@@ -7,6 +7,7 @@ import com.perkmanager.perk_manager.services.PerkService;
 import com.perkmanager.perk_manager.services.UserService;
 import com.perkmanager.perk_manager.services.PerkReportService;
 import com.perkmanager.perk_manager.model.PerkReportReason;
+import com.perkmanager.perk_manager.services.ContributorBadge;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.stereotype.Controller;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -52,6 +53,10 @@ public class ProfileController {
         }
         model.addAttribute("profileName", user.get().getUsername());
         model.addAttribute("profileIsAdmin", user.get().isAdmin());
+        long reputation = userService.reputationOf(userId);
+        model.addAttribute("reputation", reputation);
+        model.addAttribute("badge", ContributorBadge.forReputation(reputation));
+        model.addAttribute("postedPerks", userService.postedPerksOf(userId));
         model.addAttribute("memberships", userService.membershipsOf(userId));
         model.addAttribute("availableMemberships", userService.membershipsNotOwnedBy(userId));
         var perks = userService.perksForUser(userId);

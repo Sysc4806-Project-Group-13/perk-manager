@@ -47,6 +47,12 @@ public final class PerkText {
         return currency.format(value);
     }
 
+    // A perk is still valid on its expiry date, and expired from the next day
+    public static boolean isExpired(Perk perk, LocalDate today) {
+        LocalDate expiry = perk.getExpiryDate();
+        return expiry != null && expiry.isBefore(today);
+    }
+
     private static String grouped(BigDecimal value) {
         return NumberFormat.getIntegerInstance(CANADA).format(value);
     }

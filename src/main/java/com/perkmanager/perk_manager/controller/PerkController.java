@@ -29,6 +29,7 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import jakarta.validation.Valid;
 import jakarta.servlet.http.HttpServletRequest;
 
+import java.time.format.DateTimeParseException;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Set;
@@ -101,7 +102,8 @@ public class PerkController {
             RedirectAttributes redirectAttributes) {
 
         // Require authentication.
-        if (AuthController.currentUserId(request) == null) {
+        Long userId = AuthController.currentUserId(request);
+        if (userId == null) {
             return "redirect:/login";
         }
 
@@ -139,7 +141,7 @@ public class PerkController {
         }
 
         try {
-            perkService.createPerk(form);
+            perkService.createPerk(form, userId);
 
             redirectAttributes.addFlashAttribute(
                     "successMessage",
@@ -172,11 +174,20 @@ public class PerkController {
     public static final String SORT_VOTES = "votes";
 
     // The page without a sort choice: sorted by expiry (keeps older callers and tests working)
+    // 9 argument method adds SORT_EXPIRY and calls the 10 argument one
     public String perks(String q, boolean productOnly, String area, Long membershipId,
                         String discountType, Integer expiring, boolean mine,
                         HttpServletRequest request, Model model) {
         return perks(q, productOnly, area, membershipId, discountType, expiring, mine,
                 SORT_EXPIRY, request, model);
+    }
+
+    // 10 argument adds null for product, expiresFrom, and expiresBy and calls the GetMapping one
+    public String perks(String q, boolean productOnly, String area, Long membershipId,
+                        String discountType, Integer expiring, boolean mine, String sort,
+                        HttpServletRequest request, Model model) {
+        return perks(q, productOnly, area, membershipId, discountType, expiring, mine, sort,
+                null, null, null, false, request, model);
     }
 
     // GET /perks : search active perks by product/keyword and narrow them with filters.
@@ -191,6 +202,10 @@ public class PerkController {
                         @RequestParam(required = false) Integer expiring,
                         @RequestParam(defaultValue = "false") boolean mine,
                         @RequestParam(defaultValue = SORT_EXPIRY) String sort,
+                        @RequestParam(required = false) String product,
+                        @RequestParam(required = false) String expiresFrom,
+                        @RequestParam(required = false) String expiresBy,
+                        @RequestParam(defaultValue = "false") boolean includeExpired,
                         HttpServletRequest request,
                         Model model) {
 
@@ -202,7 +217,8 @@ public class PerkController {
 
         // Raw request values -> one criteria object (it trims and normalizes them)
         PerkSearchCriteria criteria = new PerkSearchCriteria(q, productOnly, area, membershipId,
-                parseDiscountType(discountType), expiring, onlyMine ? myIds : null);
+                parseDiscountType(discountType), expiring, onlyMine ? myIds : null,
+                product, parseDate(expiresFrom), parseDate(expiresBy), includeExpired);
 
         List<Perk> perks = perkService.searchActivePerks(criteria);
         Set<Long> perkIds = perks.stream().map(Perk::getId).collect(java.util.stream.Collectors.toSet());
@@ -227,7 +243,8 @@ public class PerkController {
         boolean byVotes = SORT_VOTES.equals(sort);
         if (byVotes) {
             rows = rows.stream()
-                    .sorted(Comparator.comparingInt(PerkRow::getVoteScore).reversed())
+                    .sorted(Comparator.comparing(PerkRow::isExpired)
+                            .thenComparing(Comparator.comparingInt(PerkRow::getVoteScore).reversed()))
                     .toList();
         }
 
@@ -247,11 +264,23 @@ public class PerkController {
         model.addAttribute("reportSource", "perks");
         model.addAttribute("filtersActive", criteria.hasFilters());
         // Dropdown contents
-        model.addAttribute("options", perkService.filterOptions());
+        model.addAttribute("options", includeExpired
+                ? perkService.filterOptions(true) : perkService.filterOptions());
+        model.addAttribute("includeExpired", includeExpired);
         model.addAttribute("discountTypes", DiscountType.values());
 
         model.addAttribute("activeNav", "perks");
         return "perks";
+    }
+
+    // A blank or badly formed date is ignored instead of causing an error
+    private static LocalDate parseDate(String value) {
+        if (value == null || value.isBlank()) return null;
+        try {
+            return LocalDate.parse(value.trim());
+        } catch (DateTimeParseException e) {
+            return null;
+        }
     }
 
     // A bad benefit type (e.g. typed into the URL) is ignored instead of causing an error
@@ -319,6 +348,7 @@ public class PerkController {
         private final Short myVote;
         private final boolean reportedByUser;
 
+
         public PerkRow(Perk perk, boolean matchesProfile, int voteScore, Short myVote) {
             this(perk, matchesProfile, voteScore, myVote, false);
         }
@@ -340,5 +370,6 @@ public class PerkController {
         public int getVoteScore() { return voteScore; }
         public Short getMyVote() { return myVote; }
         public boolean isReportedByUser() { return reportedByUser; }
+        public boolean isExpired() { return PerkText.isExpired(perk, LocalDate.now()); }
     }
 }

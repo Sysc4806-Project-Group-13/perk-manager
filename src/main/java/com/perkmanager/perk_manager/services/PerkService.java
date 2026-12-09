@@ -2,6 +2,7 @@ package com.perkmanager.perk_manager.services;
 
 import com.perkmanager.perk_manager.model.Perk;
 import com.perkmanager.perk_manager.model.PerkVote;
+import com.perkmanager.perk_manager.view.PerkText;
 import com.perkmanager.perk_manager.model.User;
 import com.perkmanager.perk_manager.repository.PerkRepository;
 import com.perkmanager.perk_manager.repository.MembershipRepository;
@@ -22,6 +23,9 @@ import org.springframework.data.domain.Sort;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Set;
+import java.util.Comparator;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 import java.math.BigDecimal;
 
@@ -85,9 +89,15 @@ public class PerkService {
         perkRepository.delete(perk);
     }
 
-    // Create and save a new perk.
+    // Create and save a new perk with no recorded author.
     @Transactional
     public Perk createPerk(PerkForm form) {
+        return createPerk(form, null);
+    }
+
+    // Create and save a new perk, recording which user posted it (null = no author).
+    @Transactional
+    public Perk createPerk(PerkForm form, Long creatorId) {
         Membership membership = validateAndFindMembership(form);
         Perk perk = new Perk(
                 form.getTitle().trim(),
@@ -96,6 +106,10 @@ public class PerkService {
                 membership
         );
         applyForm(perk, form);
+        if (creatorId != null) {
+            perk.setCreatedBy(userRepository.findById(creatorId)
+                    .orElseThrow(() -> new IllegalArgumentException("User not found.")));
+        }
         return perkRepository.save(perk);
     }
 
@@ -207,9 +221,10 @@ public class PerkService {
         LocalDate today = LocalDate.now();
 
         // Step 1: the database does the text search (and removes expired perks)
+        LocalDate earliest = c.includeExpired() ? LocalDate.of(1900, 1, 1) : today;
         List<Perk> candidates = c.productOnly()
-                ? perkRepository.searchActiveByProduct(c.keyword(), today)
-                : perkRepository.searchActive(c.keyword(), today);
+                ? perkRepository.searchActiveByProduct(c.keyword(), earliest)
+                : perkRepository.searchActive(c.keyword(), earliest);
 
         // Latest expiry date allowed by "expires within N days" (null = no limit)
         LocalDate cutoff = c.expiringWithinDays() == null ? null : today.plusDays(c.expiringWithinDays());
@@ -225,21 +240,41 @@ public class PerkService {
                 .filter(p -> c.discountType() == null
                     || p.getDiscountType() == c.discountType())
                 // perks that never expire (null date) don't count as "expiring soon"
+                //replaces old cutoff filter, so already expired perks don't count as "expiring within 30 days"
                 .filter(p -> cutoff == null
-                    || (p.getExpiryDate() != null && !p.getExpiryDate().isAfter(cutoff)))
+                        || (p.getExpiryDate() != null
+                        && !p.getExpiryDate().isBefore(today)
+                        && !p.getExpiryDate().isAfter(cutoff)))
                 .filter(p -> c.onlyMembershipIds() == null
                     || c.onlyMembershipIds().contains(p.getMembership().getId()))
+                .filter(p -> c.product().isEmpty()
+                        || p.getProductName().equalsIgnoreCase(c.product()))
+                // never-expiring perks are valid on any date
+                .filter(p -> c.expiresFrom() == null
+                        || p.getExpiryDate() == null
+                        || !p.getExpiryDate().isBefore(c.expiresFrom()))
+                // never-expiring perks don't "expire by" any date
+                .filter(p -> c.expiresBy() == null
+                        || (p.getExpiryDate() != null && !p.getExpiryDate().isAfter(c.expiresBy())))
+                // false sorts before true, so active perks come first
+                .sorted(Comparator.comparing((Perk p) -> PerkText.isExpired(p, today)))
                 .toList();
     }
 
     // Choices for the page's dropdowns and autocomplete
     @Transactional(readOnly = true)
     public PerkFilterOptions filterOptions() {
-        LocalDate today = LocalDate.now();
+        return filterOptions(false);
+    }
+
+    // dropdowns can include values found only on expired perks
+    @Transactional(readOnly = true)
+    public PerkFilterOptions filterOptions(boolean includeExpired) {
+        LocalDate earliest = includeExpired ? LocalDate.of(1900, 1, 1) : LocalDate.now();
         return new PerkFilterOptions(
                 membershipRepository.findAllByOrderByNameAsc(),
-                perkRepository.findActiveAreas(today),
-                perkRepository.findActiveProductNames(today)
+                perkRepository.findActiveAreas(earliest),
+                perkRepository.findActiveProductNames(earliest)
         );
     }
 
@@ -271,5 +306,26 @@ public class PerkService {
     @Transactional(readOnly = true)
     public List<PerkVote> votesForPerks(List<Long> perkIds) {
         return perkIds.isEmpty() ? List.of() : voteRepository.findByPerkIdIn(perkIds);
+    }
+
+    // Active perks with a positive score, highest first
+    @Transactional(readOnly = true)
+    public List<PopularPerk> popularPerks(int limit) {
+        // Step 1: active perks only, soonest expiry first
+        List<Perk> active = searchActivePerks(PerkSearchCriteria.of("", null, null));
+
+        // Step 2: add up the votes for each perk
+        Map<Long, Integer> scores = votesForPerks(active.stream().map(Perk::getId).toList())
+                .stream()
+                .collect(Collectors.groupingBy(v -> v.getPerk().getId(),
+                        Collectors.summingInt(v -> v.getValue())));
+
+        // Step 3: rank them (the sort is stable, so ties keep soonest-expiry order)
+        return active.stream()
+                .map(p -> new PopularPerk(p, scores.getOrDefault(p.getId(), 0)))
+                .filter(item -> item.score() > 0)
+                .sorted(Comparator.comparingInt(PopularPerk::score).reversed())
+                .limit(limit)
+                .toList();
     }
 }
