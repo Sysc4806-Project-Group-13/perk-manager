@@ -38,6 +38,9 @@ class UserServiceIntegrationTest {
     @Autowired
     private EntityManager entityManager;
 
+    @Autowired
+    private UserService userService;
+
     @Test
     void registrationLoginAndMembershipChangesPersistThroughTheWebFlow() throws Exception {
         String username = "it-" + UUID.randomUUID().toString().substring(0, 12);
@@ -198,9 +201,18 @@ class UserServiceIntegrationTest {
 
     @Test
     void adminCanPromoteUserAndManageMembershipPerksAndReportsThroughWebFlow() throws Exception {
-        // Sign in with the administrator seeded by the admin migration.
-        var adminLogin = mockMvc.perform(post("/login").param("username", "admin").param("password", "admin"))
-                .andExpect(status().is3xxRedirection()).andExpect(redirectedUrl("/profile")).andReturn();
+        // Create a unique test administrator; do not rely on a public default credential.
+        String bootstrapAdminUsername = "admin-it-" + UUID.randomUUID().toString().substring(0, 10);
+        String bootstrapAdminPassword = "integration-admin-pass";
+        var bootstrapAdmin = userService.register(
+                bootstrapAdminUsername, bootstrapAdminPassword, bootstrapAdminPassword);
+        userService.setAdminStatus(bootstrapAdmin.getId(), true);
+        var adminLogin = mockMvc.perform(post("/login")
+                        .param("username", bootstrapAdminUsername)
+                        .param("password", bootstrapAdminPassword))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/profile"))
+                .andReturn();
         MockHttpSession adminSession = (MockHttpSession) adminLogin.getRequest().getSession(false);
         org.junit.jupiter.api.Assertions.assertNotNull(adminSession);
         org.junit.jupiter.api.Assertions.assertEquals(true, adminSession.getAttribute(AuthController.SESSION_IS_ADMIN));

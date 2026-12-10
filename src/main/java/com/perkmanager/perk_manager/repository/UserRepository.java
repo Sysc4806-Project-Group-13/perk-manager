@@ -12,4 +12,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     // Used to give a friendly "already taken" message before inserting
     boolean existsByUsername(String username);
+
+    // Used to prevent demoting the final administrator.
+    long countByAdminTrue();
 }
