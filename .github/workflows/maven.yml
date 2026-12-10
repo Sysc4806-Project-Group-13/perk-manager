@@ -37,7 +37,7 @@ jobs:
           cache: maven
 
       - name: Build and test
-        run: mvn --batch-mode clean verify
+        run: ./mvnw --batch-mode clean verify
         env:
           SPRING_DATASOURCE_URL: jdbc:postgresql://localhost:5432/perkmanager
           SPRING_DATASOURCE_USERNAME: postgres

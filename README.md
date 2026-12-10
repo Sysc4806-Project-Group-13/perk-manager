@@ -496,3 +496,47 @@ All database schema changes must include the appropriate Flyway migration files.
 
 Plan for next sprint:
 https://github.com/Sysc4806-Project-Group-13/perk-manager/issues/67
+
+---
+
+## Milestone 3 – Demo Data and Administrator Setup
+
+### Representative Demo Data
+
+The V9 Flyway migration adds demonstration perks covering percentage discounts, fixed amounts, free items, points redemption, and other offers. The examples include different geographic restrictions, future and expired dates, and offers with no expiry date.
+
+For optional demonstration accounts and sample voting activity, enable the `demo-data` Spring profile and set `PERK_DEMO_PASSWORD` in the environment. This profile creates the `demo-contributor` and `demo-voter` accounts with a password hash. Do not commit the password or use this profile as a production seed mechanism.
+
+Windows PowerShell:
+
+```powershell
+$env:PERK_DEMO_PASSWORD = "YOUR_PRIVATE_DEMO_PASSWORD"
+$env:SPRING_PROFILES_ACTIVE = "demo-data"
+.\mvnw.cmd spring-boot:run
+```
+
+Clear the profile after the demonstration:
+
+```powershell
+Remove-Item Env:SPRING_PROFILES_ACTIVE
+Remove-Item Env:PERK_DEMO_PASSWORD
+```
+
+### Initial Administrator Provisioning
+
+The old public `admin/admin` administrator and the public `username/password` sample account are disabled by the V10 migration. Their database rows and relationships are preserved, but their published passwords can no longer be used to log in. Configure an initial administrator with these environment variables:
+
+- `APP_ADMIN_BOOTSTRAP_USERNAME`
+- `APP_ADMIN_BOOTSTRAP_PASSWORD`
+
+Set both values in the runtime environment (for local development, PowerShell; for Azure, App Service configuration). The application provisions the initial administrator only when no administrator exists. The password is stored using the application's PBKDF2 password hashing utility. No administrator password is included in migrations or source control.
+
+### Quality Verification
+
+The Maven wrapper is the recommended build command:
+
+```powershell
+.\mvnw.cmd clean verify
+```
+
+See [`docs/milestone-3-quality-checklist.md`](docs/milestone-3-quality-checklist.md) for the fresh/existing database checks, cross-feature regression workflow, and release verification steps.
