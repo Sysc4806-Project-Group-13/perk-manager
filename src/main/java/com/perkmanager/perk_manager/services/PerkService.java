@@ -132,78 +132,83 @@ public class PerkService {
             throw new IllegalArgumentException("Perk details are required.");
         }
 
-        // Validate title.
-        if (form.getTitle() == null || form.getTitle().isBlank()) {
+        String title = form.getTitle() == null ? "" : form.getTitle().trim();
+        if (title.isEmpty()) {
             throw new IllegalArgumentException("A perk title is required.");
         }
-
-        // Validate product.
-        if (form.getProductName() == null || form.getProductName().isBlank()) {
-            throw new IllegalArgumentException("A product or service is required.");
+        if (title.length() > 100) {
+            throw new IllegalArgumentException("Perk titles cannot exceed 100 characters.");
         }
 
-        // Validate discount type.
-        DiscountType type = form.getDiscountType();
+        String productName = form.getProductName() == null ? "" : form.getProductName().trim();
+        if (productName.isEmpty()) {
+            throw new IllegalArgumentException("A product or service is required.");
+        }
+        if (productName.length() > 100) {
+            throw new IllegalArgumentException("Product or service names cannot exceed 100 characters.");
+        }
 
+        String description = form.getDescription();
+        if (description != null && description.length() > 2000) {
+            throw new IllegalArgumentException("Perk descriptions cannot exceed 2,000 characters.");
+        }
+        String area = form.getGeographicArea();
+        if (area != null && area.trim().length() > 100) {
+            throw new IllegalArgumentException("Geographic restrictions cannot exceed 100 characters.");
+        }
+
+        DiscountType type = form.getDiscountType();
         if (type == null) {
             throw new IllegalArgumentException("Select a discount type.");
         }
 
         BigDecimal value = form.getDiscountValue();
-
-        // Validate discount value.
         if (type != DiscountType.FREE_ITEM) {
-
             if (value == null || value.compareTo(BigDecimal.ZERO) <= 0) {
-                throw new IllegalArgumentException(
-                        "Enter a discount value greater than zero.");
+                throw new IllegalArgumentException("Enter a discount value greater than zero.");
             }
-
+        }
+        if (value != null) {
+            BigDecimal normalizedValue = value.stripTrailingZeros();
+            int integerDigits = normalizedValue.precision() - normalizedValue.scale();
+            if (normalizedValue.scale() > 2 || integerDigits > 8) {
+                throw new IllegalArgumentException("Discount values may have up to 8 digits and 2 decimal places.");
+            }
         }
 
-        // Percentage cannot exceed 100.
-        if (type == DiscountType.PERCENTAGE &&
-                value.compareTo(new BigDecimal("100")) > 0) {
-
-            throw new IllegalArgumentException(
-                    "Percentage discounts cannot exceed 100%.");
+        if (type == DiscountType.PERCENTAGE && value != null
+                && value.compareTo(new BigDecimal("100")) > 0) {
+            throw new IllegalArgumentException("Percentage discounts cannot exceed 100%.");
         }
 
-        // Points must be a whole number.
-        if (type == DiscountType.POINTS_REDEMPTION &&
-                value.stripTrailingZeros().scale() > 0) {
-
-            throw new IllegalArgumentException(
-                    "Points must be a whole number.");
+        if (type == DiscountType.POINTS_REDEMPTION && value != null
+                && value.stripTrailingZeros().scale() > 0) {
+            throw new IllegalArgumentException("Points must be a whole number.");
         }
 
-        // Validate expiry date.
-        if (form.getExpiryDate() != null &&
-                form.getExpiryDate().isBefore(LocalDate.now())) {
-
-            throw new IllegalArgumentException(
-                    "Expiry date cannot be in the past.");
+        if (form.getExpiryDate() != null && form.getExpiryDate().isBefore(LocalDate.now())) {
+            throw new IllegalArgumentException("Expiry date cannot be in the past.");
         }
 
-        // Find the existing membership.
-        if (form.getMembershipId() == null) {
-            throw new IllegalArgumentException(
-                    "Select a membership.");
+        if (form.getMembershipId() == null || form.getMembershipId() <= 0) {
+            throw new IllegalArgumentException("Select a valid membership.");
         }
 
-        Membership membership = membershipRepository
-                .findById(form.getMembershipId())
-                .orElseThrow(() -> new IllegalArgumentException(
-                        "Selected membership does not exist."));
-        return membership;
+        return membershipRepository.findById(form.getMembershipId())
+                .orElseThrow(() -> new IllegalArgumentException("Selected membership does not exist."));
     }
 
     private void applyForm(Perk perk, PerkForm form) {
-        perk.setDescription(form.getDescription());
+        perk.setDescription(normalizeOptionalText(form.getDescription()));
         perk.setDiscountValue(form.getDiscountType() == DiscountType.FREE_ITEM
                 ? null : form.getDiscountValue());
         perk.setExpiryDate(form.getExpiryDate());
-        perk.setGeographicArea(form.getGeographicArea());
+        perk.setGeographicArea(normalizeOptionalText(form.getGeographicArea()));
+    }
+
+    private String normalizeOptionalText(String value) {
+        if (value == null || value.isBlank()) return null;
+        return value.trim();
     }
 
     // Active perks matching a keyword, optionally limited to an area and to a set of memberships.
