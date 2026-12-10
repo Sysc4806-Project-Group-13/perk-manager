@@ -44,6 +44,17 @@ public class PerkReport {
     @Column(name = "reported_at", nullable = false)
     private Instant reportedAt;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "status", nullable = false, length = 20)
+    private PerkReportStatus status = PerkReportStatus.OPEN;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "reviewed_by")
+    private User reviewedBy;
+
+    @Column(name = "reviewed_at")
+    private Instant reviewedAt;
+
     protected PerkReport() { }
 
     public PerkReport(Perk perk, User user, PerkReportReason reason, String comment) {
@@ -64,4 +75,16 @@ public class PerkReport {
     public PerkReportReason getReason() { return reason; }
     public String getComment() { return comment; }
     public Instant getReportedAt() { return reportedAt; }
+    public PerkReportStatus getStatus() { return status; }
+    public User getReviewedBy() { return reviewedBy; }
+    public Instant getReviewedAt() { return reviewedAt; }
+
+    public void dismiss(User reviewer) {
+        if (status != PerkReportStatus.OPEN) {
+            throw new IllegalStateException("Only open reports can be dismissed.");
+        }
+        status = PerkReportStatus.DISMISSED;
+        reviewedBy = reviewer;
+        reviewedAt = Instant.now();
+    }
 }
