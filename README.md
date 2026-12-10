@@ -709,10 +709,3 @@ Run the packaged application against a configured PostgreSQL database:
 ```bash
 java -jar target/perk-manager-0.0.1-SNAPSHOT.jar
 ```
-
-#### Verification evidence
-
-- Link the GitHub Actions run showing the Maven verification result.
-- Record whether the fresh and existing database checks succeeded.
-- Record the JAR build and local startup result.
-- Track known limitations as separate issues instead of marking incomplete work as done.
