@@ -13,6 +13,7 @@ import com.perkmanager.perk_manager.model.Membership;
 import com.perkmanager.perk_manager.model.DiscountType;
 import com.perkmanager.perk_manager.search.PerkFilterOptions;
 import com.perkmanager.perk_manager.search.PerkSearchCriteria;
+import com.perkmanager.perk_manager.search.PerkRelevance;
 
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
@@ -222,9 +223,12 @@ public class PerkService {
 
         // Step 1: the database does the text search (and removes expired perks)
         LocalDate earliest = c.includeExpired() ? LocalDate.of(1900, 1, 1) : today;
+        // The database matches the first word; any other words are checked below
+        List<String> terms = PerkRelevance.terms(c.keyword());
+        String first = terms.isEmpty() ? "" : terms.get(0);
         List<Perk> candidates = c.productOnly()
-                ? perkRepository.searchActiveByProduct(c.keyword(), earliest)
-                : perkRepository.searchActive(c.keyword(), earliest);
+                ? perkRepository.searchActiveByProduct(first, earliest)
+                : perkRepository.searchActive(first, earliest);
 
         // Latest expiry date allowed by "expires within N days" (null = no limit)
         LocalDate cutoff = c.expiringWithinDays() == null ? null : today.plusDays(c.expiringWithinDays());
@@ -232,6 +236,8 @@ public class PerkService {
         // Step 2: each remaining option narrows the list further
         return candidates.stream()
                 // keeps perks with no area limit, or limited to the chosen area
+                .filter(p -> terms.stream().skip(1)
+                        .allMatch(t -> PerkRelevance.matches(p, t, c.productOnly())))
                 .filter(p -> c.area().isEmpty()
                     || p.getGeographicArea() == null
                     || p.getGeographicArea().equalsIgnoreCase(c.area()))

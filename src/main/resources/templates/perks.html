@@ -109,23 +109,51 @@
                 <div class="grid gap-2">
                     <label class="label" for="sort">Sort by</label>
                     <select class="select" id="sort" name="sort">
-                        <option value="expiry" th:selected="${sort == 'expiry'}">Soonest expiry</option>
-                        <option value="votes" th:selected="${sort == 'votes'}">Most votes</option>
-                        <option value="newest" th:selected="${sort == 'newest'}">Newest first</option>
+                        <option value="">Best match</option>
+                        <option value="expiry" th:selected="${sortChoice == 'expiry'}">Soonest expiry</option>
+                        <option value="votes" th:selected="${sortChoice == 'votes'}">Most votes</option>
+                        <option value="newest" th:selected="${sortChoice == 'newest'}">Newest first</option>
                     </select>
                 </div>
 
                 <label class="flex items-center gap-2 text-sm" th:if="${loggedIn}">
-                    <input type="checkbox" name="mine" value="true" th:checked="${mine}">
+                    <input type="checkbox" id="mine" name="mine" value="true" th:checked="${mine}">
                     Only my memberships
                 </label>
 
                 <label class="flex items-center gap-2 text-sm">
-                    <input type="checkbox" name="includeExpired" value="true" th:checked="${includeExpired}">
+                    <input type="checkbox" id="includeExpired" name="includeExpired" value="true" th:checked="${includeExpired}">
                     Show expired perks
                 </label>
             </div>
             <p class="text-sm text-muted-foreground">Perks that work anywhere are always included when you pick an area.</p>
+
+            <div class="flex flex-wrap items-center gap-2" th:if="${filtersActive}">
+                <span class="text-sm font-medium">Active filters:</span>
+                <button type="button" class="btn" data-variant="secondary" data-size="sm" data-clear="q"
+                        th:if="${!#strings.isEmpty(q)}" th:text="|Search: ${q}|"></button>
+                <th:block th:each="m : ${options.memberships}">
+                    <button type="button" class="btn" data-variant="secondary" data-size="sm" data-clear="membershipId"
+                            th:if="${m.id == membershipId}" th:text="|${m.name}|"></button>
+                </th:block>
+                <button type="button" class="btn" data-variant="secondary" data-size="sm" data-clear="area"
+                        th:if="${!#strings.isEmpty(area)}" th:text="|Area: ${area}|"></button>
+                <button type="button" class="btn" data-variant="secondary" data-size="sm" data-clear="product"
+                        th:if="${!#strings.isEmpty(product)}" th:text="|Product: ${product}|"></button>
+                <button type="button" class="btn" data-variant="secondary" data-size="sm" data-clear="discountType"
+                        th:if="${discountType != null}"
+                        th:text="|Type: ${#strings.toLowerCase(#strings.replace(discountType.name(), '_', ' '))}|"></button>
+                <button type="button" class="btn" data-variant="secondary" data-size="sm" data-clear="expiring"
+                        th:if="${expiring != null}" th:text="|Within ${expiring} days|"></button>
+                <button type="button" class="btn" data-variant="secondary" data-size="sm" data-clear="expiresFrom"
+                        th:if="${expiresFrom != null}" th:text="|Valid on ${expiresFrom}|"></button>
+                <button type="button" class="btn" data-variant="secondary" data-size="sm" data-clear="expiresBy"
+                        th:if="${expiresBy != null}" th:text="|Expires by ${expiresBy}|"></button>
+                <button type="button" class="btn" data-variant="secondary" data-size="sm" data-clear="mine"
+                        th:if="${mine}">My memberships</button>
+                <button type="button" class="btn" data-variant="secondary" data-size="sm" data-clear="includeExpired"
+                        th:if="${includeExpired}">Including expired</button>
+            </div>
         </form>
 
         <section class="empty border border-dashed" th:if="${#lists.isEmpty(rows)}">
@@ -218,6 +246,18 @@
             </table>
         </div>
     </section>
+
+    <script>
+        document.querySelectorAll('[data-clear]').forEach(button => {
+            button.addEventListener('click', () => {
+                const field = document.getElementById(button.dataset.clear);
+                if (field.type === 'checkbox') field.checked = false;
+                else field.value = '';
+                field.form.submit();
+            });
+        });
+        document.getElementById('sort').addEventListener('change', e => e.target.form.submit());
+    </script>
 </main>
 </body>
 </html>
