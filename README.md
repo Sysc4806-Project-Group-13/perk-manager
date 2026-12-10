@@ -547,6 +547,10 @@ All database schema changes must include the appropriate Flyway migration files.
 - Milestone 2: https://github.com/orgs/Sysc4806-Project-Group-13/projects/6
 - Milestone 3: https://github.com/orgs/Sysc4806-Project-Group-13/projects/7
 
+### Status of project per the Kanban
+Per the latest kanban (Milestone 3), all features for milestone 3 have been completed with nothing left in the backlog, in progress, or in review.
+For a more detailed look into the feature implemented, refer to the [Features](#features) section.
+
 ## Plan for Milestone 3
 
 - Milestone 3 will focus on improving the user experience, introducing community features, and adding administrative tools to make Perk Manager more complete.
