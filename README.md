@@ -617,7 +617,7 @@ Milestone 3 added profile reputation, contributor badges and posting history; co
 
 We also strengthened application reliability through additional automated testing, improved validation and error handling, and database migration verification. Documentation was updated to reflect the final application, including the UML class diagram, database schema, and project-specific verification procedures.
 
-The implemented application behavior is described in the [Features](#features) section above. Project-specific verification steps are available in [docs/milestone-3-quality-checklist.md](docs/milestone-3-quality-checklist.md).
+The implemented application behavior is described in the [Features](#features) section above. Project-specific verification procedures are included in the Quality Verification section below.
 
 ### Representative Demo Data
 
@@ -651,10 +651,68 @@ Set both values in the runtime environment (for local development, PowerShell; f
 
 ### Quality Verification
 
+Run these checks on the fully integrated branch after feature pull requests have merged.
+
+#### Fresh database
+
+1. Create an empty PostgreSQL database named `perkmanager`.
+2. Configure `DB_URL`, `DB_USERNAME`, and `DB_PASSWORD`.
+3. Start the application normally.
+4. Confirm Flyway applies all migrations in order and Hibernate starts with `spring.jpa.hibernate.ddl-auto=validate`.
+5. Confirm the representative V9 demo perks are present and no migration failed.
+
+#### Existing database
+
+1. Use a disposable copy of a database created by an earlier project version.
+2. Start the latest application against that copy.
+3. Confirm pending migrations apply without editing `flyway_schema_history` or changing migrations already applied to that database.
+4. Confirm the legacy `admin` and `username` accounts can no longer authenticate after V11.
+5. Confirm an administrator account can access `/admin`.
+
+#### User workflow regression
+
+- [ ] Register, log in, and log out.
+- [ ] Add and remove memberships from a profile.
+- [ ] View the perks associated with a user's memberships.
+- [ ] Create perks using each supported discount type.
+- [ ] Reject invalid titles, product names, descriptions, geographic areas, discount values, points, dates, and memberships.
+- [ ] Search, filter, and sort perks; confirm choices persist after voting and reporting where supported.
+- [ ] Upvote, downvote, change a vote, and remove a vote.
+- [ ] Confirm contributor reputation, badges, and contribution history remain correct.
+- [ ] Report a perk and verify an administrator can inspect the report, dismiss it, and see it retained in report history.
+- [ ] Confirm a non-admin cannot open administrator pages or submit administrator actions.
+
+#### Demo data
+
+The optional `demo-data` profile creates `demo-contributor` and `demo-voter`. Set `PERK_DEMO_PASSWORD` outside source control and activate the profile with `SPRING_PROFILES_ACTIVE=demo-data`. The runner is idempotent for memberships and votes; it does not reset an existing user's password or overwrite an existing perk author. Do not use this profile as a production seed mechanism.
+
+#### Administrator bootstrap
+
+Set `APP_ADMIN_BOOTSTRAP_USERNAME` and `APP_ADMIN_BOOTSTRAP_PASSWORD` in the runtime environment. The bootstrap provisions an administrator only when the database has none and stores the password using PBKDF2. Do not commit these values to Git, CI configuration, or migration scripts.
+
+#### Build, package, and run
+
 The Maven wrapper is the recommended build command:
 
 ```powershell
 .\mvnw.cmd clean verify
 ```
 
-See [`docs/milestone-3-quality-checklist.md`](docs/milestone-3-quality-checklist.md) for the fresh/existing database checks, cross-feature regression workflow, and release verification steps.
+For macOS/Linux and GitHub Actions:
+
+```bash
+./mvnw --batch-mode clean verify
+```
+
+Run the packaged application against a configured PostgreSQL database:
+
+```bash
+java -jar target/perk-manager-0.0.1-SNAPSHOT.jar
+```
+
+#### Verification evidence
+
+- Link the GitHub Actions run showing the Maven verification result.
+- Record whether the fresh and existing database checks succeeded.
+- Record the JAR build and local startup result.
+- Track known limitations as separate issues instead of marking incomplete work as done.
