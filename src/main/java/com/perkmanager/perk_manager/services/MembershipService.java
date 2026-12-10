@@ -66,6 +66,10 @@ public class MembershipService {
 
     private String normalizeDescription(String description) {
         if (description == null || description.isBlank()) return null;
-        return description.trim();
+        String normalized = description.trim();
+        if (normalized.length() > 2000) {
+            throw new IllegalArgumentException("Membership descriptions cannot exceed 2,000 characters.");
+        }
+        return normalized;
     }
 }

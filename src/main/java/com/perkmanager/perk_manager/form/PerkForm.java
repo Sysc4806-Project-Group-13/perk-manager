@@ -1,6 +1,8 @@
 package com.perkmanager.perk_manager.form;
 
 import com.perkmanager.perk_manager.model.DiscountType;
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.FutureOrPresent;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -26,6 +28,9 @@ public class PerkForm {
     @NotNull(message = "Choose a discount type.")
     private DiscountType discountType;
 
+    @DecimalMin(value = "0.01", message = "Enter a discount value greater than zero.")
+    @Digits(integer = 8, fraction = 2,
+            message = "Discount values may have up to 8 digits and 2 decimal places.")
     private BigDecimal discountValue;
 
     @Size(max = 100, message = "The geographic restriction cannot be longer than 100 characters.")

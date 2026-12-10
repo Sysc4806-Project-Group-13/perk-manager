@@ -36,6 +36,12 @@ public class PerkReportService {
 
     @Transactional
     public void reportPerk(Long userId, Long perkId, PerkReportReason reason, String comment) {
+        if (userId == null || userId <= 0) {
+            throw new IllegalArgumentException("A valid signed-in user is required to report a perk.");
+        }
+        if (perkId == null || perkId <= 0) {
+            throw new IllegalArgumentException("Select a valid perk to report.");
+        }
         if (reason == null) {
             throw new IllegalArgumentException("Choose a reason for reporting this perk.");
         }
