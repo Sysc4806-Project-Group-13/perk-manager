@@ -412,6 +412,12 @@ The following diagram illustrates the application's main classes, entities, and 
 
 ![Perk Manager UML Class Diagram](docs/ModelsClassUML.png)
 
+# ORM Diagram
+
+The following diagram illustrates the application's main ORM schema diagram
+
+![Perk Manager ORM Diagram](docs/ORMDiagram.png)
+
 ---
 
 # Deployment
