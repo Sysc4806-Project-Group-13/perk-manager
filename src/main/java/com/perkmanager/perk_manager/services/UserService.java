@@ -144,7 +144,45 @@ public class UserService {
     @Transactional
     public void setAdminStatus(Long userId, boolean admin) {
         User user = requireUser(userId);
+        if (!admin && user.isAdmin() && userRepository.countByAdminTrue() <= 1) {
+            throw new IllegalArgumentException("The only administrator cannot be demoted.");
+        }
         user.setAdmin(admin);
+    }
+
+    /**
+     * Creates or promotes the configured initial administrator only if the
+     * database currently has no administrators. The supplied password is
+     * hashed with the project's PBKDF2 password hasher.
+     *
+     * @return true if an administrator was provisioned; false if one already exists
+     */
+    @Transactional
+    public boolean provisionInitialAdministratorAccount(String username, String password) {
+        if (userRepository.countByAdminTrue() > 0) {
+            return false;
+        }
+
+        String name = normalize(username);
+        if (name == null || !USERNAME_PATTERN.matcher(name).matches()) {
+            throw new IllegalArgumentException(
+                    "Administrator username must be 3-50 characters: letters, numbers, dot, dash or underscore.");
+        }
+        if (password == null || password.length() < MIN_PASSWORD_LENGTH || password.length() > MAX_PASSWORD_LENGTH) {
+            throw new IllegalArgumentException("Administrator password must be 8-100 characters.");
+        }
+
+        User user = userRepository.findByUsername(name).orElse(null);
+        if (user == null) {
+            user = new User(name, PasswordHasher.hash(password));
+        } else {
+            // This is an initial bootstrap operation (only when no admin exists), so
+            // the environment-supplied secret becomes the credential for this account.
+            user.setPasswordHash(PasswordHasher.hash(password));
+        }
+        user.setAdmin(true);
+        userRepository.saveAndFlush(user);
+        return true;
     }
 
     // The memberships in the user's profile, alphabetical
