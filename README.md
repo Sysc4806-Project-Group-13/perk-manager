@@ -619,6 +619,8 @@ We also strengthened application reliability through additional automated testin
 
 The implemented application behavior is described in the [Features](#features) section above. Project-specific verification procedures are included in the Quality Verification section below.
 
+## Milestone 3 – Demo Data and Administrator Setup
+
 ### Representative Demo Data
 
 The V9 Flyway migration adds demonstration perks covering percentage discounts, fixed amounts, free items, points redemption, and other offers. The examples include different geographic restrictions, future and expired dates, and offers with no expiry date.
