@@ -26,5 +26,6 @@ alter table if exists perk_votes add constraint FK7ewripptgcsi5cvb6yp38lwt7 fore
 alter table if exists perk_votes add constraint FK4ad3nn5d62s70njblsawg551y foreign key (user_id) references users;
 alter table if exists perks add constraint FKar7g2ijvnasjd5hrht9d1karh foreign key (created_by) references users;
 alter table if exists perks add constraint FKinrw5rxk50hl3jb51xeyi36xd foreign key (membership_id) references memberships;
+alter table if exists perks add constraint fk_perks_created_by foreign key (created_by) references users;
 alter table if exists user_memberships add constraint FKd578eqokdbymythx3ihdde1n foreign key (membership_id) references memberships;
 alter table if exists user_memberships add constraint FK3aftj3ypdb19itnsapcxykedv foreign key (user_id) references users;
