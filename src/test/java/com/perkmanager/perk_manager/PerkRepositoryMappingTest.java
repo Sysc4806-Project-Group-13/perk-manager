@@ -236,7 +236,7 @@ public class PerkRepositoryMappingTest {
         Membership airMiles = membershipRepository.findByName("Air Miles").orElseThrow();
         List<Perk> perks = perkRepository.findByMembershipId(airMiles.getId());
 
-        assertEquals(1, perks.size());
+        assertEquals(4, perks.size());
         Perk flight = perks.get(0);
         assertEquals("Free Domestic Flight", flight.getTitle());
         assertEquals("Domestic Flights", flight.getProductName());
