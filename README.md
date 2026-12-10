@@ -524,12 +524,12 @@ Remove-Item Env:PERK_DEMO_PASSWORD
 
 ### Initial Administrator Provisioning
 
-The old public `admin/admin` administrator and the public `username/password` sample account are disabled by the V10 migration. Their database rows and relationships are preserved, but their published passwords can no longer be used to log in. Configure an initial administrator with these environment variables:
+The old public `admin/admin` administrator and the public `username/password` sample account are disabled by the V11 migration. Their database rows and relationships are preserved, but their published passwords can no longer be used to log in. Configure an initial administrator with these environment variables:
 
 - `APP_ADMIN_BOOTSTRAP_USERNAME`
 - `APP_ADMIN_BOOTSTRAP_PASSWORD`
 
-Set both values in the runtime environment (for local development, PowerShell; for Azure, App Service configuration). The application provisions the initial administrator only when no administrator exists. The password is stored using the application's PBKDF2 password hashing utility. No administrator password is included in migrations or source control.
+Set both values in the runtime environment (for local development, PowerShell; for Azure, App Service configuration). The application provisions the initial administrator only when no administrator exists. The password is stored using the application's PBKDF2 password hashing utility. No administrator password is included in plaintext in migrations or source control.
 
 ### Quality Verification
 

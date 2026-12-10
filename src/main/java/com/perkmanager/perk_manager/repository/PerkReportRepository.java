@@ -1,6 +1,7 @@
 package com.perkmanager.perk_manager.repository;
 
 import com.perkmanager.perk_manager.model.PerkReport;
+import com.perkmanager.perk_manager.model.PerkReportStatus;
 import com.perkmanager.perk_manager.services.ReportedPerkSummary;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -24,11 +25,12 @@ public interface PerkReportRepository extends JpaRepository<PerkReport, Long> {
             from PerkReport r
             join r.perk p
             join p.membership m
+            where r.status = :status
             group by p.id, p.title, m.name
             order by count(r.id) desc, max(r.reportedAt) desc
             """)
-    List<ReportedPerkSummary> findReportedPerkSummaries();
+    List<ReportedPerkSummary> findReportedPerkSummaries(@Param("status") PerkReportStatus status);
 
-    @EntityGraph(attributePaths = "user")
+    @EntityGraph(attributePaths = {"user", "reviewedBy"})
     List<PerkReport> findByPerkIdOrderByReportedAtDesc(Long perkId);
 }

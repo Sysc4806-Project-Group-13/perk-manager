@@ -61,6 +61,21 @@ public class AdminController {
         return "admin-perk-reports";
     }
 
+    @PostMapping("/admin/reports/{reportId}/dismiss")
+    public String dismissReport(@PathVariable Long reportId,
+                                HttpServletRequest request,
+                                RedirectAttributes redirectAttributes) {
+        Long adminId = requireAdmin(request);
+        try {
+            Long perkId = perkReportService.dismissReport(reportId, adminId);
+            redirectAttributes.addFlashAttribute("message", "Report dismissed and retained in the review history.");
+            return "redirect:/admin/reports/perks/" + perkId;
+        } catch (IllegalArgumentException e) {
+            redirectAttributes.addFlashAttribute("error", e.getMessage());
+            return "redirect:/admin#reports";
+        }
+    }
+
     @PostMapping("/admin/users/{userId}/promote")
     public String promoteUser(@PathVariable Long userId,
                               HttpServletRequest request,
